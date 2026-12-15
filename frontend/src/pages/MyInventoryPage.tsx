@@ -174,6 +174,41 @@ export function MyInventoryPage() {
           data={data?.bikes ?? []}
           pagination={data?.pagination}
           onPageChange={setPage}
+          renderMobileCard={(b) => {
+            const front = b.photos?.find((p) => p.image_side === 'FRONT') || b.photos?.[0]
+            return (
+              <Card className="p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  {front ? (
+                    <img src={front.image_url} alt={b.variant} className="h-14 w-16 shrink-0 rounded border object-cover" />
+                  ) : (
+                    <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded border bg-muted text-muted-foreground">
+                      <BikeIcon className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link to={`/inventory/${b.id}`} className="truncate text-sm font-semibold hover:underline">
+                        {b.model.manufacturer} {b.model.model_name}
+                      </Link>
+                      <Badge variant={statusVariant(b.availability_status)}>{b.availability_status}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {b.variant} • {b.colour} • {b.model.engine_capacity}cc
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold">₹{b.listing_price}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-2 border-t pt-2.5">
+                  <Link to={`/inventory/${b.id}`}><Button size="sm" variant="secondary">View</Button></Link>
+                  <Link to={`/inventory/${b.id}/edit`}><Button size="sm" variant="secondary">Edit</Button></Link>
+                  {b.availability_status === 'AVAILABLE' && (
+                    <Button size="sm" variant="danger" onClick={() => setArchiveTarget(b)}>Archive</Button>
+                  )}
+                </div>
+              </Card>
+            )
+          }}
         />
       )}
 

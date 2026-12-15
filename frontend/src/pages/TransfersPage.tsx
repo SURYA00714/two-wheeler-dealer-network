@@ -6,7 +6,7 @@ import { transferApi } from '@/lib/services'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { DataTable } from '@/components/data-table/DataTable'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Badge, Button, ErrorBanner, LoadingState, statusVariant } from '@/components/ui/Primitives'
+import { Badge, Button, Card, ErrorBanner, LoadingState, statusVariant } from '@/components/ui/Primitives'
 import type { TransferRequest } from '@/types/api'
 
 const STATUS_TABS = ['ALL', 'REQUESTED', 'APPROVED', 'IN_TRANSIT', 'COMPLETED', 'REJECTED', 'DISPUTED'] as const
@@ -87,7 +87,32 @@ export function TransfersPage() {
       ) : error ? (
         <ErrorBanner message={(error as Error).message} />
       ) : (
-        <DataTable columns={columns} data={data?.transfers ?? []} pagination={data?.pagination} onPageChange={setPage} />
+        <DataTable
+          columns={columns}
+          data={data?.transfers ?? []}
+          pagination={data?.pagination}
+          onPageChange={setPage}
+          renderMobileCard={(tr) => (
+            <Card className="p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs font-semibold">Transfer #{tr.id}</span>
+                <Badge variant={statusVariant(tr.status)}>{tr.status}</Badge>
+              </div>
+              <p className="text-sm font-medium">
+                {tr.bike ? `${tr.bike.model.manufacturer} ${tr.bike.model.model_name} (${tr.bike.variant})` : `Bike #${tr.bike_id}`}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {tr.source_dealer?.dealership_name} → {tr.destination_dealer?.dealership_name}
+              </p>
+              <div className="flex items-center justify-between border-t pt-2.5">
+                <span className="font-mono text-sm font-semibold">₹{tr.proposed_price}</span>
+                <Link to={`/transfers/${tr.id}`}>
+                  <Button size="sm" variant="secondary">Manage</Button>
+                </Link>
+              </div>
+            </Card>
+          )}
+        />
       )}
     </div>
   )

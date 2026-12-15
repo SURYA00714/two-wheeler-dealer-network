@@ -208,7 +208,40 @@ export function NetworkInventoryPage() {
       ) : error ? (
         <ErrorBanner message={(error as Error).message} />
       ) : viewMode === 'table' ? (
-        <DataTable columns={columns} data={data?.bikes ?? []} pagination={data?.pagination} onPageChange={setPage} />
+        <DataTable
+          columns={columns}
+          data={data?.bikes ?? []}
+          pagination={data?.pagination}
+          onPageChange={setPage}
+          renderMobileCard={(b) => {
+            const front = b.photos?.find((p) => p.image_side === 'FRONT') || b.photos?.[0]
+            return (
+              <Card className="p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  {front ? (
+                    <img src={front.image_url} alt={b.variant} className="h-14 w-16 shrink-0 rounded border object-cover" />
+                  ) : (
+                    <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded border bg-muted text-muted-foreground">
+                      <BikeIcon className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate text-sm font-semibold">{b.model.manufacturer} {b.model.model_name}</p>
+                      <Badge variant={statusVariant(b.availability_status)}>{b.availability_status}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{b.variant} • {b.colour} • {b.model.engine_capacity}cc</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{b.dealer.dealership_name} ({b.dealer.city})</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t pt-2.5">
+                  <span className="font-mono text-sm font-semibold">₹{b.listing_price}</span>
+                  <Link to={`/inventory/${b.id}`}><Button size="sm" variant="secondary">Inspect</Button></Link>
+                </div>
+              </Card>
+            )
+          }}
+        />
       ) : !data?.bikes.length ? (
         <EmptyState title="No vehicles found" />
       ) : (

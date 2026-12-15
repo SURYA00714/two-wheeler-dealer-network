@@ -55,7 +55,25 @@ export function DealerDirectoryPage() {
       ) : error ? (
         <ErrorBanner message={(error as Error).message} />
       ) : (
-        <DataTable columns={columns} data={data?.dealers ?? []} pagination={data?.pagination} onPageChange={setPage} />
+        <DataTable
+          columns={columns}
+          data={data?.dealers ?? []}
+          pagination={data?.pagination}
+          onPageChange={setPage}
+          renderMobileCard={(d) => (
+            <Card className="p-4 space-y-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold">{d.dealership_name}</p>
+                  <p className="font-mono text-xs text-muted-foreground">{d.dealer_id}</p>
+                </div>
+                <Badge variant={statusVariant(d.verification_status)}>{d.verification_status}</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">{d.city}, {d.state}</p>
+              <p className="text-xs text-muted-foreground">{d.phone} • {d.email}</p>
+            </Card>
+          )}
+        />
       )}
     </div>
   )

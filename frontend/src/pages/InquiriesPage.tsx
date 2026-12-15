@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { DataTable } from '@/components/data-table/DataTable'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Badge, Button, ErrorBanner, Input, LoadingState, statusVariant } from '@/components/ui/Primitives'
+import { Badge, Button, Card, ErrorBanner, Input, LoadingState, statusVariant } from '@/components/ui/Primitives'
 import type { Inquiry } from '@/types/api'
 
 export function InquiriesPage() {
@@ -116,7 +116,31 @@ export function InquiriesPage() {
       ) : error ? (
         <ErrorBanner message={(error as Error).message} />
       ) : (
-        <DataTable columns={columns} data={data?.inquiries ?? []} pagination={data?.pagination} onPageChange={setPage} />
+        <DataTable
+          columns={columns}
+          data={data?.inquiries ?? []}
+          pagination={data?.pagination}
+          onPageChange={setPage}
+          renderMobileCard={(inq) => {
+            const isIncoming = inq.supplying_dealer_id === dealer?.id
+            const other = isIncoming ? inq.requesting_dealer?.dealership_name : inq.supplying_dealer?.dealership_name
+            return (
+              <Card className="p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-semibold">Inquiry #{inq.id}</span>
+                  <Badge variant={statusVariant(inq.status)}>{inq.status}</Badge>
+                </div>
+                <p className="text-xs font-medium">{other || 'Partner Dealer'} • Vehicle #{inq.bike_id}</p>
+                <p className="line-clamp-2 text-xs text-muted-foreground">{inq.message}</p>
+                <div className="flex justify-end border-t pt-2">
+                  <Button size="sm" variant="secondary" onClick={() => { setSelected(inq); setReplyText('') }}>
+                    Manage
+                  </Button>
+                </div>
+              </Card>
+            )
+          }}
+        />
       )}
 
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>

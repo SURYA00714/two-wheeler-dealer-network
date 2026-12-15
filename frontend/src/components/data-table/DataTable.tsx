@@ -27,6 +27,7 @@ interface DataTableProps<TData> {
   pagination?: PaginationMeta
   onPageChange?: (page: number) => void
   toolbarLeft?: React.ReactNode
+  renderMobileCard?: (item: TData) => React.ReactNode
 }
 
 export function DataTable<TData>({
@@ -35,6 +36,7 @@ export function DataTable<TData>({
   pagination,
   onPageChange,
   toolbarLeft,
+  renderMobileCard,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
@@ -87,7 +89,19 @@ export function DataTable<TData>({
         </DropdownMenu>
       </div>
 
-      <div className="rounded-lg border bg-card shadow-sm overflow-hidden">
+      {renderMobileCard && (
+        <div className="space-y-3 md:hidden">
+          {data.length === 0 ? (
+            <div className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
+              No records found.
+            </div>
+          ) : (
+            data.map((item, idx) => <div key={idx}>{renderMobileCard(item)}</div>)
+          )}
+        </div>
+      )}
+
+      <div className={renderMobileCard ? 'hidden md:block rounded-lg border bg-card shadow-sm overflow-hidden' : 'rounded-lg border bg-card shadow-sm overflow-hidden'}>
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((hg) => (
