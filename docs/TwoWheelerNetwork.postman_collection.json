@@ -1,0 +1,64 @@
+{
+  "info": {
+    "name": "Two-Wheeler Dealer Network API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Auth - Register Dealer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dealership_name\": \"Apex Two Wheelers\",\n  \"owner_name\": \"Ranjith\",\n  \"email\": \"apex@example.com\",\n  \"phone\": \"9876543210\",\n  \"password\": \"StrongPass123!\",\n  \"address\": \"12 MG Road\",\n  \"city\": \"Chennai\",\n  \"state\": \"Tamil Nadu\",\n  \"postal_code\": \"600001\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dealer_id\": \"DLR-ALPHA1\",\n  \"password\": \"DealerPass123!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Inventory - Search Network Bikes",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/bikes?page=1&per_page=20"
+      }
+    },
+    {
+      "name": "Transfers - Create Request",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Idempotency-Key", "value": "postman-req-001" }
+        ],
+        "url": "{{baseUrl}}/transfers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bike_id\": 1,\n  \"proposed_price\": \"195000.00\",\n  \"request_notes\": \"Immediate dispatch\"\n}"
+        }
+      }
+    }
+  ]
+}

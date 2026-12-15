@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: two-wheeler-network-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && FLASK_APP=run.py flask db upgrade
+    startCommand: gunicorn run:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: IMAGE_STORAGE_PROVIDER
+        value: cloudinary
+      - key: IMAGE_STORAGE_CREDENTIALS
+        sync: false
