@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { authApi } from '@/lib/services'
 import { ApiClientError } from '@/lib/api'
@@ -55,6 +56,14 @@ export function RegisterPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <Card className="w-full max-w-2xl p-6">
+        <div className="mb-4">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Landing Page
+          </Link>
+        </div>
         <div className="mb-6">
           <div className="mb-3 flex items-center gap-3">
             <BrandLogo variant="auth" />

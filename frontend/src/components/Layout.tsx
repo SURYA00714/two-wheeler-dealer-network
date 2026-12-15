@@ -6,6 +6,7 @@ import {
   Bike,
   Building2,
   ChevronRight,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -229,6 +230,14 @@ export function Layout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              title="Back to Landing Page"
+              className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Home className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Landing Page</span>
+            </Link>
             <button
               type="button"
               onClick={toggleTheme}
