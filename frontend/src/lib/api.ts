@@ -1,4 +1,9 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1'
+function normalizeBaseUrl(raw?: string): string {
+  const clean = (raw || 'http://localhost:5000/api/v1').trim().replace(/\/+$/, '')
+  return clean.endsWith('/api/v1') ? clean : `${clean}/api/v1`
+}
+
+const BASE_URL = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL)
 
 let accessToken: string | null = null
 let refreshPromise: Promise<string | null> | null = null

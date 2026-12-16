@@ -19,8 +19,10 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
     limiter.init_app(app)
     cors.init_app(
         app,
-        resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}},
+        resources={r"/*": {"origins": app.config["CORS_ORIGINS"]}},
         supports_credentials=True,
+        allow_headers=["Content-Type", "Authorization", "X-Idempotency-Key"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     )
 
     Swagger(
@@ -84,6 +86,12 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
     from app.cli import seed_command
 
     app.cli.add_command(seed_command)
+
+    @app.get("/")
+    @limiter.exempt
+    def root_index():
+        return {"service": "DealerOS API", "health": "/api/v1/health", "docs": "/api/docs"}, 200
+
     return app
 
 
