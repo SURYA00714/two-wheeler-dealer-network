@@ -12,7 +12,9 @@ from app.models.transfer import TransferRequest
 def get_dashboard_analytics(dealer: Dealer) -> dict:
     """Compute network-wide and dealer-specific dashboard KPIs."""
     net_total = db.session.scalar(
-        select(func.count(Bike.id)).where(Bike.availability_status != "SOLD_OR_REMOVED")
+        select(func.count(Bike.id)).where(
+            Bike.availability_status.in_(("AVAILABLE", "RESERVED", "IN_TRANSIT"))
+        )
     ) or 0
     net_available = db.session.scalar(
         select(func.count(Bike.id)).where(Bike.availability_status == "AVAILABLE")

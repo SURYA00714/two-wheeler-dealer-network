@@ -151,3 +151,8 @@ def test_search_and_filter_network_inventory(client, seed_data):
     bikes = r.get_json()["bikes"]
     assert len(bikes) == 1
     assert bikes[0]["listing_price"] == "195000.00"
+
+    # Dealer A does NOT see their own bikes in Network Inventory (own_only=false)
+    r_self = client.get("/api/v1/bikes", headers=hdr_a)
+    assert r_self.status_code == 200
+    assert len(r_self.get_json()["bikes"]) == 0

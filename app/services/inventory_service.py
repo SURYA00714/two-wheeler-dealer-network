@@ -188,6 +188,8 @@ def search_bikes(viewer: Dealer, params: dict, page: int, per_page: int):
         stmt = stmt.where(Bike.dealer_id == viewer.id)
     else:
         stmt = stmt.where(Dealer.verification_status == "VERIFIED")
+        if not params.get("dealer_id"):
+            stmt = stmt.where(Bike.dealer_id != viewer.id)
         if status := params.get("availability_status"):
             stmt = stmt.where(Bike.availability_status == status.strip().upper())
         else:
