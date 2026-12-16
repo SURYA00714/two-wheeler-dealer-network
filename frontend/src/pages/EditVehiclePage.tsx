@@ -76,8 +76,8 @@ export function EditVehiclePage() {
         <form onSubmit={handleSave} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input label="Variant" required value={variant} onChange={(e) => setVariant(e.target.value)} />
           <Input label="Colour" required value={colour} onChange={(e) => setColour(e.target.value)} />
-          <Input label="Manufacturing Year" type="number" required value={year} onChange={(e) => setYear(e.target.value)} />
-          <Input label="Listing Price (INR)" type="number" required value={price} onChange={(e) => setPrice(e.target.value)} />
+          <Input label="Manufacturing Year" type="number" min="1980" max="2100" required value={year} onChange={(e) => setYear(e.target.value)} />
+          <Input label="Listing Price (INR)" type="number" min="1" step="1" required value={price} onChange={(e) => setPrice(e.target.value)} />
           <div className="sm:col-span-2 space-y-1.5">
             <label className="block text-xs font-medium">Availability</label>
             <select

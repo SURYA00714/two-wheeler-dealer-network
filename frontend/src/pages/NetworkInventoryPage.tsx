@@ -158,7 +158,7 @@ export function NetworkInventoryPage() {
           <Input placeholder="Manufacturer" value={manufacturer} onChange={(e) => { setManufacturer(e.target.value); setPage(1) }} />
           <Input placeholder="City" value={city} onChange={(e) => { setCity(e.target.value); setPage(1) }} />
           <Input placeholder="Colour" value={colour} onChange={(e) => { setColour(e.target.value); setPage(1) }} />
-          <Input placeholder="Max Price (INR)" type="number" value={priceMax} onChange={(e) => { setPriceMax(e.target.value); setPage(1) }} />
+          <Input placeholder="Max Price (INR)" type="number" min="1" value={priceMax} onChange={(e) => { setPriceMax(e.target.value); setPage(1) }} />
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}

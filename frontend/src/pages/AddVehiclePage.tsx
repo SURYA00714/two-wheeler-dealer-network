@@ -205,7 +205,7 @@ export function AddVehiclePage() {
                   <option value="ELECTRIC_TWO_WHEELER">Electric Two-Wheeler</option>
                 </select>
               </div>
-              <Input label="Engine Capacity (cc)" type="number" value={engineCc} onChange={(e) => setEngineCc(e.target.value)} />
+              <Input label="Engine Capacity (cc)" type="number" min="0" value={engineCc} onChange={(e) => setEngineCc(e.target.value)} />
               <div className="sm:col-span-2">
                 <Button type="button" size="sm" onClick={() => createModelMut.mutate()} disabled={createModelMut.isPending}>
                   {createModelMut.isPending ? 'Saving...' : 'Save Model Entry'}
@@ -239,14 +239,14 @@ export function AddVehiclePage() {
 
             <Input label="Variant *" placeholder="e.g. Racing Blue" error={errors.variant?.message} {...register('variant')} />
             <Input label="Colour *" placeholder="e.g. Metallic Blue" error={errors.colour?.message} {...register('colour')} />
-            <Input label="Model Year *" type="number" placeholder="2022" error={errors.manufacturing_year?.message} {...register('manufacturing_year')} />
+            <Input label="Model Year *" type="number" min="1980" max="2100" placeholder="2022" error={errors.manufacturing_year?.message} {...register('manufacturing_year')} />
             <Input label="Emission Standard *" placeholder="BS6" error={errors.emission_standard?.message} {...register('emission_standard')} />
             <Input
               label="Engine Capacity"
               disabled
               value={selectedModel ? `${selectedModel.engine_capacity} cc` : 'Select model above'}
             />
-            <Input label="Listing Price (INR) *" type="number" placeholder="125000" error={errors.listing_price?.message} {...register('listing_price')} />
+            <Input label="Listing Price (INR) *" type="number" min="1" step="1" placeholder="125000" error={errors.listing_price?.message} {...register('listing_price')} />
             <Input label="Chassis Number *" error={errors.chassis_number?.message} {...register('chassis_number')} />
             <Input label="Engine Number *" error={errors.engine_number?.message} {...register('engine_number')} />
           </div>

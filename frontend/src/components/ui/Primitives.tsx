@@ -84,12 +84,20 @@ Button.displayName = 'Button'
 export const Input = React.forwardRef<
   HTMLInputElement,
   React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string; helperText?: string }
->(({ label, error, helperText, className = '', ...props }, ref) => {
+>(({ label, error, helperText, className = '', onKeyDown, ...props }, ref) => {
+  const preventNegative = props.type === 'number' && props.min !== undefined && Number(props.min) >= 0
+
   return (
     <div className="space-y-1.5">
       {label && <label className="block text-xs font-medium text-foreground">{label}</label>}
       <input
         ref={ref}
+        onKeyDown={(e) => {
+          if (preventNegative && ['-', '+', 'e', 'E'].includes(e.key)) {
+            e.preventDefault()
+          }
+          onKeyDown?.(e)
+        }}
         className={cn(
           'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
           className
