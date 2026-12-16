@@ -1,7 +1,14 @@
 """Inventory, serial masking, photo validation, and search tests."""
 
 import io
+from PIL import Image
 from tests.conftest import login_headers
+
+
+def _png_bytes(color=(37, 99, 235)) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 48), color).save(buf, format="PNG")
+    return buf.getvalue()
 
 
 def _create_bike(client, headers, model_id, chassis="ME3U3S5C1NA000001", engine="U3S5C1NA000001", price="195000.00"):
@@ -70,13 +77,13 @@ def test_photo_upload_validation(client, seed_data):
 
     good = client.post(
         f"/api/v1/bikes/{bike_id}/photos",
-        data={"photos": (io.BytesIO(b"\x89PNG\r\n\x1a\nfakebytes"), "front.png"), "image_type": "PRIMARY", "image_side": "FRONT"},
+        data={"photos": (io.BytesIO(_png_bytes()), "front.png"), "image_type": "PRIMARY", "image_side": "FRONT"},
         content_type="multipart/form-data",
         headers=hdr_a,
     )
     assert good.status_code == 201
     assert good.get_json()["photos"][0]["image_side"] == "FRONT"
-    assert good.get_json()["photos"][0]["image_url"].startswith("https://mock-cdn.local/")
+    assert good.get_json()["photos"][0]["image_url"].startswith("data:image/webp;base64,")
 
 
 def test_draft_requires_four_side_photos_before_publish(client, seed_data):
@@ -120,7 +127,7 @@ def test_draft_requires_four_side_photos_before_publish(client, seed_data):
     for side in ("FRONT", "BACK", "LEFT", "RIGHT"):
         up = client.post(
             f"/api/v1/bikes/{bike_id}/photos",
-            data={"photos": (io.BytesIO(b"\x89PNG\r\n\x1a\nimg"), f"{side}.png"), "image_side": side},
+            data={"photos": (io.BytesIO(_png_bytes()), f"{side}.png"), "image_side": side},
             content_type="multipart/form-data",
             headers=hdr_a,
         )

@@ -1,23 +1,19 @@
-"""External vehicle image validation and upload service."""
+"""Vehicle image validation, compression, and database-backed WebP encoding."""
 
-import logging
-import os
-import uuid
-import cloudinary
-import cloudinary.uploader
-from flask import current_app
+import base64
+import io
+from PIL import Image, UnidentifiedImageError
 from werkzeug.datastructures import FileStorage
 from app.errors import ValidationFailedError
-
-logger = logging.getLogger(__name__)
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 ALLOWED_MIMETYPES = {"image/png", "image/jpeg", "image/webp"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_DIMENSION = 1024
 
 
-def validate_image_file(file: FileStorage) -> None:
-    """Validate uploaded image filename, MIME type, and size."""
+def validate_image_file(file: FileStorage) -> bytes:
+    """Validate uploaded image filename, MIME type, size, and return raw bytes."""
     if not file or not file.filename:
         raise ValidationFailedError("Image file is required.")
 
@@ -28,46 +24,26 @@ def validate_image_file(file: FileStorage) -> None:
     if file.mimetype and file.mimetype.lower() not in ALLOWED_MIMETYPES:
         raise ValidationFailedError(f"Unsupported MIME type '{file.mimetype}'.")
 
-    file.stream.seek(0, 2)
-    size = file.stream.tell()
     file.stream.seek(0)
-    if size <= 0:
+    raw = file.stream.read(MAX_IMAGE_BYTES + 1)
+    if not raw:
         raise ValidationFailedError("Uploaded image file is empty.")
-    if size > MAX_IMAGE_BYTES:
+    if len(raw) > MAX_IMAGE_BYTES:
         raise ValidationFailedError("Image file exceeds 5 MB limit.")
+    return raw
 
 
 def upload_vehicle_image(file: FileStorage, bike_id: int, side: str = "FRONT") -> str:
-    """Upload validated image to Cloudinary when configured, or safe fallback URL."""
-    validate_image_file(file)
-    provider = (current_app.config.get("IMAGE_STORAGE_PROVIDER") or "mock").lower()
-    creds = (
-        current_app.config.get("IMAGE_STORAGE_CREDENTIALS")
-        or os.getenv("CLOUDINARY_URL")
-        or ""
-    ).strip().strip('"').strip("'")
+    """Validate, resize/compress to WebP, and return a data URI stored in PostgreSQL."""
+    raw = validate_image_file(file)
 
-    if provider == "cloudinary" and creds:
-        if not creds.startswith("cloudinary://"):
-            raise ValidationFailedError(
-                "Invalid IMAGE_STORAGE_CREDENTIALS format. Expected cloudinary://<api_key>:<api_secret>@<cloud_name>."
-            )
-        try:
-            cloudinary.config(cloudinary_url=creds)
-            file.stream.seek(0)
-            result = cloudinary.uploader.upload(
-                file.stream.read(),
-                folder=f"two_wheeler_network/bikes/{bike_id}",
-                resource_type="image",
-            )
-            return result["secure_url"]
-        except Exception as exc:
-            logger.exception("Cloudinary upload failed for bike %s: %s", bike_id, exc)
-            raise ValidationFailedError(f"External image upload failed: {exc}") from exc
-
-    if provider == "cloudinary" and not creds:
-        logger.warning("IMAGE_STORAGE_CREDENTIALS not configured; using fallback URL for bike %s.", bike_id)
-        return f"https://placehold.co/800x600/0b1120/f8fafc.png?text=Bike+{bike_id}+{side}"
-
-    ext = file.filename.rsplit(".", 1)[-1].lower()
-    return f"https://mock-cdn.local/bikes/{bike_id}/{uuid.uuid4().hex}.{ext}"
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img = img.convert("RGB")
+        img.thumbnail((MAX_DIMENSION, MAX_DIMENSION), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="WEBP", quality=80, method=4)
+        encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/webp;base64,{encoded}"
+    except UnidentifiedImageError as exc:
+        raise ValidationFailedError("Uploaded file is not a valid image.") from exc

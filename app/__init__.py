@@ -100,6 +100,13 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
                 insp = inspect(db.engine)
                 if not insp.has_table("dealers"):
                     db.create_all()
+                elif db.engine.dialect.name == "postgresql":
+                    from sqlalchemy import text
+
+                    db.session.execute(
+                        text("ALTER TABLE bike_photos ALTER COLUMN image_url TYPE TEXT")
+                    )
+                    db.session.commit()
                 if db.session.scalar(select(Dealer.id).limit(1)) is None:
                     seed_initial_data()
             except Exception as exc:

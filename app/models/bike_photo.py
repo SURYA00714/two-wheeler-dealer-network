@@ -1,7 +1,7 @@
 """BikePhoto model for four-side external vehicle photograph URLs."""
 
 from datetime import datetime, timezone
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.extensions import db
 
@@ -16,7 +16,7 @@ class BikePhoto(db.Model):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     bike_id: Mapped[int] = mapped_column(ForeignKey("bikes.id", ondelete="CASCADE"), nullable=False, index=True)
-    image_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    image_url: Mapped[str] = mapped_column(Text, nullable=False)
     image_side: Mapped[str] = mapped_column(String(10), nullable=False, default="FRONT")
     image_type: Mapped[str] = mapped_column(String(30), nullable=False, default="PRIMARY")
     uploaded_at: Mapped[datetime] = mapped_column(

@@ -49,7 +49,7 @@ export function EditVehiclePage() {
         colour,
         manufacturing_year: Number(year),
         listing_price: price,
-        availability_status: status === 'SOLD_OR_REMOVED' ? 'SOLD_OR_REMOVED' : 'AVAILABLE',
+        availability_status: status,
         description: description || null,
       })
       if (files && files.length > 0) {
@@ -85,6 +85,7 @@ export function EditVehiclePage() {
               onChange={(e) => setStatus(e.target.value)}
               className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
+              {status === 'DRAFT' && <option value="DRAFT">DRAFT</option>}
               <option value="AVAILABLE">AVAILABLE</option>
               <option value="SOLD_OR_REMOVED">SOLD_OR_REMOVED</option>
             </select>
