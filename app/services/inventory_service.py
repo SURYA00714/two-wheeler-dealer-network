@@ -265,7 +265,7 @@ def add_bike_photos(
 
     created = []
     for f in files:
-        url = upload_vehicle_image(f, bike.id)
+        url = upload_vehicle_image(f, bike.id, side=side)
         existing = db.session.scalar(
             select(BikePhoto).where(BikePhoto.bike_id == bike.id, BikePhoto.image_side == side)
         )

@@ -1,11 +1,15 @@
 """External vehicle image validation and upload service."""
 
+import logging
+import os
 import uuid
 import cloudinary
 import cloudinary.uploader
 from flask import current_app
 from werkzeug.datastructures import FileStorage
 from app.errors import ValidationFailedError
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 ALLOWED_MIMETYPES = {"image/png", "image/jpeg", "image/webp"}
@@ -33,22 +37,33 @@ def validate_image_file(file: FileStorage) -> None:
         raise ValidationFailedError("Image file exceeds 5 MB limit.")
 
 
-def upload_vehicle_image(file: FileStorage, bike_id: int) -> str:
-    """Upload validated image to external storage (Cloudinary or mock)."""
+def upload_vehicle_image(file: FileStorage, bike_id: int, side: str = "FRONT") -> str:
+    """Upload validated image to Cloudinary when configured, or safe fallback URL."""
     validate_image_file(file)
-    provider = current_app.config.get("IMAGE_STORAGE_PROVIDER", "mock").lower()
+    provider = (current_app.config.get("IMAGE_STORAGE_PROVIDER") or "mock").lower()
+    creds = (
+        current_app.config.get("IMAGE_STORAGE_CREDENTIALS")
+        or os.getenv("CLOUDINARY_URL")
+        or ""
+    ).strip()
 
-    if provider == "cloudinary":
-        creds = current_app.config.get("IMAGE_STORAGE_CREDENTIALS", "")
-        if creds:
+    if provider == "cloudinary" and creds:
+        try:
             cloudinary.config(cloudinary_url=creds)
-        result = cloudinary.uploader.upload(
-            file,
-            folder=f"two_wheeler_network/bikes/{bike_id}",
-            resource_type="image",
-        )
-        return result["secure_url"]
+            file.stream.seek(0)
+            result = cloudinary.uploader.upload(
+                file.stream,
+                folder=f"two_wheeler_network/bikes/{bike_id}",
+                resource_type="image",
+            )
+            return result["secure_url"]
+        except Exception as exc:
+            logger.exception("Cloudinary upload failed for bike %s: %s", bike_id, exc)
+            raise ValidationFailedError(f"External image upload failed: {exc}") from exc
 
-    # Deterministic mock URL for isolated tests / local development without Cloudinary credentials
+    if provider == "cloudinary" and not creds:
+        logger.warning("IMAGE_STORAGE_CREDENTIALS not configured; using fallback URL for bike %s.", bike_id)
+        return f"https://placehold.co/800x600/0b1120/f8fafc.png?text=Bike+{bike_id}+{side}"
+
     ext = file.filename.rsplit(".", 1)[-1].lower()
     return f"https://mock-cdn.local/bikes/{bike_id}/{uuid.uuid4().hex}.{ext}"

@@ -46,6 +46,7 @@ export function AddVehiclePage() {
   const [sideFiles, setSideFiles] = useState<Partial<Record<ImageSide, File>>>({})
   const [sideErrors, setSideErrors] = useState<Partial<Record<ImageSide, string>>>({})
   const [uploadProgress, setUploadProgress] = useState<string | null>(null)
+  const [createdBikeId, setCreatedBikeId] = useState<number | null>(null)
 
   const [showNewModel, setShowNewModel] = useState(false)
   const [manufacturer, setManufacturer] = useState('')
@@ -118,14 +119,19 @@ export function AddVehiclePage() {
     }
 
     try {
-      setUploadProgress('Saving vehicle record...')
-      const res = await inventoryApi.createBike({
-        ...values,
-        model_id: Number(values.model_id),
-        listing_price: String(values.listing_price),
-        description: values.description || null,
-        is_draft: true,
-      })
+      let bikeId = createdBikeId
+      if (!bikeId) {
+        setUploadProgress('Saving vehicle record...')
+        const res = await inventoryApi.createBike({
+          ...values,
+          model_id: Number(values.model_id),
+          listing_price: String(values.listing_price),
+          description: values.description || null,
+          is_draft: true,
+        })
+        bikeId = res.bike.id
+        setCreatedBikeId(bikeId)
+      }
 
       const uploadedSides = SIDES.filter((s) => !!sideFiles[s.key])
       for (let i = 0; i < uploadedSides.length; i++) {
@@ -136,19 +142,19 @@ export function AddVehiclePage() {
         fd.append('photos', file)
         fd.append('image_side', s.key)
         fd.append('image_type', s.key === 'FRONT' ? 'PRIMARY' : 'SIDE')
-        await inventoryApi.uploadPhotos(res.bike.id, fd)
+        await inventoryApi.uploadPhotos(bikeId, fd)
       }
 
       if (!asDraft) {
         setUploadProgress('Publishing listing...')
-        await inventoryApi.publishBike(res.bike.id)
+        await inventoryApi.publishBike(bikeId)
         toast.success('Vehicle published to network inventory')
       } else {
         toast.success('Vehicle saved as draft')
       }
 
       qc.invalidateQueries({ queryKey: ['bikes'] })
-      navigate(`/inventory/${res.bike.id}`)
+      navigate(`/inventory/${bikeId}`)
     } catch (err) {
       setServerError(err instanceof ApiClientError ? err.message : 'Upload failed. Your selected images are preserved.')
     } finally {
