@@ -45,14 +45,18 @@ def upload_vehicle_image(file: FileStorage, bike_id: int, side: str = "FRONT") -
         current_app.config.get("IMAGE_STORAGE_CREDENTIALS")
         or os.getenv("CLOUDINARY_URL")
         or ""
-    ).strip()
+    ).strip().strip('"').strip("'")
 
     if provider == "cloudinary" and creds:
+        if not creds.startswith("cloudinary://"):
+            raise ValidationFailedError(
+                "Invalid IMAGE_STORAGE_CREDENTIALS format. Expected cloudinary://<api_key>:<api_secret>@<cloud_name>."
+            )
         try:
             cloudinary.config(cloudinary_url=creds)
             file.stream.seek(0)
             result = cloudinary.uploader.upload(
-                file.stream,
+                file.stream.read(),
                 folder=f"two_wheeler_network/bikes/{bike_id}",
                 resource_type="image",
             )

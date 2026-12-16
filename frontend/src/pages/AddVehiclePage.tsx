@@ -156,7 +156,11 @@ export function AddVehiclePage() {
       qc.invalidateQueries({ queryKey: ['bikes'] })
       navigate(`/inventory/${bikeId}`)
     } catch (err) {
-      setServerError(err instanceof ApiClientError ? err.message : 'Upload failed. Your selected images are preserved.')
+      if (err instanceof ApiClientError && err.status === 409) {
+        setServerError(`${err.message} Check My Inventory if a draft was already created.`)
+      } else {
+        setServerError(err instanceof ApiClientError ? err.message : 'Upload failed. Your selected images are preserved.')
+      }
     } finally {
       setUploadProgress(null)
     }
