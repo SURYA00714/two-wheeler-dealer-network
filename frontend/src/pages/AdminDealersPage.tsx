@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
 import { adminApi, analyticsApi } from '@/lib/services'
@@ -21,8 +22,20 @@ interface AuditLogItem {
 
 export function AdminDealersPage({ defaultTab = 'overview' }: { defaultTab?: 'overview' | 'pending' | 'all' | 'audit' }) {
   const qc = useQueryClient()
+  const navigate = useNavigate()
   const [tab, setTab] = useState(defaultTab)
   const [search, setSearch] = useState('')
+
+  useEffect(() => {
+    setTab(defaultTab)
+  }, [defaultTab])
+
+  const handleTabChange = (next: 'overview' | 'pending' | 'all' | 'audit') => {
+    setTab(next)
+    if (next === 'overview') navigate('/admin')
+    else if (next === 'audit') navigate('/admin/audit-logs')
+    else if (next === 'pending') navigate('/admin/dealers')
+  }
 
   const dashQuery = useQuery({ queryKey: ['analytics', 'dashboard'], queryFn: analyticsApi.dashboard })
   const pendingQuery = useQuery({ queryKey: ['admin', 'pending'], queryFn: adminApi.pendingDealers })
@@ -121,7 +134,7 @@ export function AdminDealersPage({ defaultTab = 'overview' }: { defaultTab?: 'ov
     <div className="space-y-5">
       <PageHeader title="Administration" description="Single Super Admin governance for dealership verification, suspensions, and audit logs." />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
+      <Tabs value={tab} onValueChange={(v) => handleTabChange(v as typeof tab)}>
         <TabsList>
           <TabsTrigger value="overview">System Overview</TabsTrigger>
           <TabsTrigger value="pending">Pending ({pendingQuery.data?.dealers.length ?? 0})</TabsTrigger>
