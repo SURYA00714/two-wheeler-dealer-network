@@ -37,9 +37,21 @@ export function AdminDealersPage({ defaultTab = 'overview' }: { defaultTab?: 'ov
     else if (next === 'pending') navigate('/admin/dealers')
   }
 
-  const dashQuery = useQuery({ queryKey: ['analytics', 'dashboard'], queryFn: analyticsApi.dashboard })
-  const pendingQuery = useQuery({ queryKey: ['admin', 'pending'], queryFn: adminApi.pendingDealers })
-  const allQuery = useQuery({ queryKey: ['admin', 'all', search], queryFn: () => adminApi.allDealers(search) })
+  const dashQuery = useQuery({
+    queryKey: ['analytics', 'dashboard'],
+    queryFn: analyticsApi.dashboard,
+    enabled: tab === 'overview',
+  })
+  const pendingQuery = useQuery({
+    queryKey: ['admin', 'pending'],
+    queryFn: adminApi.pendingDealers,
+    enabled: tab === 'overview' || tab === 'pending',
+  })
+  const allQuery = useQuery({
+    queryKey: ['admin', 'all', search],
+    queryFn: () => adminApi.allDealers(search),
+    enabled: tab === 'overview' || tab === 'all',
+  })
   const auditQuery = useQuery({
     queryKey: ['admin', 'audit'],
     queryFn: adminApi.auditLogs,

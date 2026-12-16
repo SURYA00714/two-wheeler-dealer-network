@@ -195,7 +195,7 @@ export function Layout() {
       )}
 
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-card/95 backdrop-blur px-4 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-card px-3 sm:px-4 lg:px-6">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -266,7 +266,7 @@ export function Layout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6">
+        <main className="flex-1 p-3 sm:p-4 lg:p-6">
           <div className="mx-auto max-w-7xl">
             <Outlet />
           </div>

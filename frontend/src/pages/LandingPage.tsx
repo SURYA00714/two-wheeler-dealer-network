@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BarChart3, Bike, KeyRound, Lock, Moon, Sun } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
 import { BrandLogo } from '@/components/ui/BrandLogo'
 import { Badge, Button, Card, statusVariant } from '@/components/ui/Primitives'
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1').trim().replace(/\/+$/, '')
+const HEALTH_URL = API_BASE.endsWith('/api/v1') ? `${API_BASE}/health` : `${API_BASE}/api/v1/health`
 
 const LIFECYCLE_STAGES = [
   {
@@ -39,9 +42,14 @@ export function LandingPage() {
   const [activeStage, setActiveStage] = useState(0)
   const current = LIFECYCLE_STAGES[activeStage]
 
+  // Wake up Render free-tier backend silently while user views landing page
+  useEffect(() => {
+    fetch(HEALTH_URL, { method: 'GET' }).catch(() => {})
+  }, [])
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur">
+    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+      <header className="sticky top-0 z-40 border-b bg-card">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5">
             <BrandLogo variant="sidebar" />
@@ -131,33 +139,35 @@ export function LandingPage() {
                 <Badge variant={statusVariant(current.status)}>{current.status}</Badge>
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {LIFECYCLE_STAGES.map((stage, idx) => (
                   <button
                     key={stage.status}
                     type="button"
                     onClick={() => setActiveStage(idx)}
-                    className={`rounded-md px-2 py-1.5 font-mono text-[10px] font-semibold transition-colors ${
+                    className={`rounded-md px-2 py-2 font-mono text-[10px] font-semibold transition-colors ${
                       activeStage === idx
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-muted text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    0{idx + 1}. {stage.status.slice(0, 4)}
+                    0{idx + 1}. {stage.status.replace('_', ' ')}
                   </button>
                 ))}
               </div>
 
               <div className="rounded-md border bg-muted/40 p-4 space-y-2.5 text-xs">
                 {/* Non-interactive animated transfer flow bar */}
-                <div className="pointer-events-none select-none flex items-center justify-between gap-2 pb-1 text-[10px] font-mono text-muted-foreground">
+                <div className="pointer-events-none select-none flex items-center justify-between gap-2 py-1 text-[10px] font-mono text-muted-foreground">
                   <span>SOURCE</span>
-                  <div className="relative h-px flex-1 bg-border overflow-hidden">
-                    <span className="animate-flow-dot absolute -top-[2px] left-0 h-1.5 w-1.5 rounded-full bg-accent" />
+                  <div className="relative flex h-2 flex-1 items-center">
+                    <div className="h-0.5 w-full rounded bg-border" />
+                    <span className="animate-flow-dot absolute h-2 w-2 rounded-full bg-accent shadow-sm" />
                   </div>
                   <span>LEDGER</span>
-                  <div className="relative h-px flex-1 bg-border overflow-hidden">
-                    <span className="animate-flow-dot absolute -top-[2px] left-0 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <div className="relative flex h-2 flex-1 items-center">
+                    <div className="h-0.5 w-full rounded bg-border" />
+                    <span className="animate-flow-dot absolute h-2 w-2 rounded-full bg-emerald-500 shadow-sm" />
                   </div>
                   <span>DEST</span>
                 </div>
