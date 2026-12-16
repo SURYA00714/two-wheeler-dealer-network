@@ -94,15 +94,18 @@ def test_pending_dealer_blocked_and_admin_verifies_and_suspends(client, seed_dat
 
 
 def test_cors_preflight_allows_vercel_origin(client):
-    origin = "https://two-wheeler-dealer-network.vercel.app"
-    r = client.options(
-        "/api/v1/auth/login",
-        headers={
-            "Origin": origin,
-            "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "Content-Type, Authorization",
-        },
-    )
-    assert r.status_code in (200, 204)
-    assert r.headers.get("Access-Control-Allow-Origin") == origin
-    assert r.headers.get("Access-Control-Allow-Credentials") == "true"
+    for origin in (
+        "https://two-wheeler-dealer-network.vercel.app",
+        "https://two-wheeler-dealer-network-bnjavmfl7.vercel.app",
+    ):
+        r = client.options(
+            "/api/v1/auth/login",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Content-Type, Authorization",
+            },
+        )
+        assert r.status_code in (200, 204)
+        assert r.headers.get("Access-Control-Allow-Origin") == origin
+        assert r.headers.get("Access-Control-Allow-Credentials") == "true"

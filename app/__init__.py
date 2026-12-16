@@ -1,5 +1,6 @@
 """Flask Application Factory."""
 
+import re
 from flasgger import Swagger
 from flask import Flask
 from config import DevelopmentConfig
@@ -17,9 +18,12 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
     ma.init_app(app)
     jwt.init_app(app)
     limiter.init_app(app)
+    allowed_origins = list(app.config["CORS_ORIGINS"]) + [
+        re.compile(r"^https://two-wheeler-dealer-network(-[a-z0-9-]+)?\.vercel\.app$"),
+    ]
     cors.init_app(
         app,
-        resources={r"/*": {"origins": app.config["CORS_ORIGINS"]}},
+        resources={r"/*": {"origins": allowed_origins}},
         supports_credentials=True,
         allow_headers=["Content-Type", "Authorization", "X-Idempotency-Key"],
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
