@@ -87,9 +87,23 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
     _register_jwt_callbacks()
     register_error_handlers(app)
 
-    from app.cli import seed_command
+    from app.cli import seed_command, seed_initial_data
 
     app.cli.add_command(seed_command)
+
+    if not app.config.get("TESTING"):
+        with app.app_context():
+            try:
+                from sqlalchemy import inspect, select
+                from app.models.dealer import Dealer
+
+                insp = inspect(db.engine)
+                if not insp.has_table("dealers"):
+                    db.create_all()
+                if db.session.scalar(select(Dealer.id).limit(1)) is None:
+                    seed_initial_data()
+            except Exception as exc:
+                app.logger.warning("Skipping auto-seed on startup: %s", exc)
 
     @app.get("/")
     @limiter.exempt

@@ -1,4 +1,4 @@
-"""Flask CLI commands for seeding initial catalog and admin accounts."""
+"""Flask CLI commands and idempotent initial seed helper."""
 
 import click
 from flask.cli import with_appcontext
@@ -9,10 +9,8 @@ from app.models.bike_model import BikeModel
 from app.models.dealer import Dealer
 
 
-@click.command("seed")
-@with_appcontext
-def seed_command():
-    """Seed initial Super Admin, sample verified dealers, and two-wheeler models."""
+def seed_initial_data() -> None:
+    """Idempotently seed Super Admin, sample dealers, and two-wheeler models."""
     if not db.session.scalar(select(Dealer).where(Dealer.dealer_id == "ADM-000001")):
         db.session.add(
             Dealer(
@@ -104,9 +102,14 @@ def seed_command():
             )
         )
         if not exists:
-            db.session.add(
-                BikeModel(manufacturer=mfg, model_name=name, category=cat, engine_capacity=cc)
-            )
+            db.session.add(BikeModel(manufacturer=mfg, model_name=name, category=cat, engine_capacity=cc))
 
     db.session.commit()
+
+
+@click.command("seed")
+@with_appcontext
+def seed_command():
+    """Seed initial Super Admin, sample verified/pending dealers, and two-wheeler models."""
+    seed_initial_data()
     click.echo("Seeded ADM-000001, DLR-ALPHA1, DLR-BETA02, DLR-PEND03, and 6 bike models.")
