@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BarChart3, Bike, KeyRound, Lock, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { ArrowRight, BarChart3, Bike, KeyRound, Lock, Moon, Sun } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
 import { BrandLogo } from '@/components/ui/BrandLogo'
@@ -81,12 +81,20 @@ export function LandingPage() {
         </div>
       </header>
 
-      <section className="border-b">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-16 lg:grid-cols-12 lg:items-center lg:px-8 lg:py-24">
-          <div className="lg:col-span-7 space-y-5">
+      <section className="relative overflow-hidden border-b">
+        {/* Non-interactive architectural grid backdrop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] [background-size:24px_24px] opacity-40"
+        />
+        <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-12 sm:py-16 lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-8 lg:py-24">
+          <div className="lg:col-span-7 space-y-5 animate-fade-up">
             <div className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-accent" />
-              Verified Dealerships Only • Complete Two-Wheelers
+              <span className="pointer-events-none relative flex h-2 w-2" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              Verified Dealerships Only • Atomic Ledger Active
             </div>
 
             <h1 className="text-3xl font-bold tracking-tight sm:text-5xl lg:leading-[1.1]">
@@ -141,6 +149,18 @@ export function LandingPage() {
               </div>
 
               <div className="rounded-md border bg-muted/40 p-4 space-y-2.5 text-xs">
+                {/* Non-interactive animated transfer flow bar */}
+                <div className="pointer-events-none select-none flex items-center justify-between gap-2 pb-1 text-[10px] font-mono text-muted-foreground">
+                  <span>SOURCE</span>
+                  <div className="relative h-px flex-1 bg-border overflow-hidden">
+                    <span className="animate-flow-dot absolute -top-[2px] left-0 h-1.5 w-1.5 rounded-full bg-accent" />
+                  </div>
+                  <span>LEDGER</span>
+                  <div className="relative h-px flex-1 bg-border overflow-hidden">
+                    <span className="animate-flow-dot absolute -top-[2px] left-0 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  </div>
+                  <span>DEST</span>
+                </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Authorized Actor</span>
                   <span className="font-semibold">{current.actor}</span>

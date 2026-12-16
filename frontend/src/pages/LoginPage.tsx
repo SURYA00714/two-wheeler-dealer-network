@@ -17,12 +17,14 @@ const loginSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>
 
-const DEV_ACCOUNTS = [
+const DEMO_ACCOUNTS = [
   { label: 'Super Admin', id: 'ADM-000001', pass: 'AdminPass123!' },
   { label: 'Verified Dealer A', id: 'DLR-ALPHA1', pass: 'DealerPass123!' },
   { label: 'Verified Dealer B', id: 'DLR-BETA02', pass: 'DealerPass123!' },
   { label: 'Pending Dealer', id: 'DLR-PEND03', pass: 'DealerPass123!' },
 ]
+
+const SHOW_DEMO_SHORTCUTS = import.meta.env.VITE_ENABLE_DEMO_LOGIN !== 'false'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -130,18 +132,19 @@ export function LoginPage() {
           </Button>
         </form>
 
-        {import.meta.env.DEV && (
+        {SHOW_DEMO_SHORTCUTS && (
           <div className="mt-6 border-t pt-4">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Dev Quick Sign-In
+            <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Quick Demo Sign-In (All Roles)
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              {DEV_ACCOUNTS.map((acc) => (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {DEMO_ACCOUNTS.map((acc) => (
                 <Button
                   key={acc.id}
                   type="button"
                   size="sm"
                   variant="secondary"
+                  className="h-9 justify-between px-3"
                   disabled={isSubmitting}
                   onClick={() => {
                     setValue('dealer_id', acc.id)
@@ -149,7 +152,8 @@ export function LoginPage() {
                     onSubmit({ dealer_id: acc.id, password: acc.pass })
                   }}
                 >
-                  {acc.label}
+                  <span>{acc.label}</span>
+                  <span className="font-mono text-[10px] text-muted-foreground">{acc.id}</span>
                 </Button>
               ))}
             </div>

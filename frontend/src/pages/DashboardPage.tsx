@@ -92,12 +92,12 @@ export function DashboardPage() {
 
       {/* Quick Actions Bar */}
       {isVerified && (
-        <Card className="p-3 flex flex-wrap items-center gap-2">
-          <span className="px-2 text-xs font-medium text-muted-foreground">Quick Actions:</span>
-          <Link to="/inventory/new"><Button size="sm" variant="ghost"><Bike className="h-3.5 w-3.5" /> Add Vehicle</Button></Link>
-          <Link to="/network-inventory"><Button size="sm" variant="ghost"><Search className="h-3.5 w-3.5" /> Network Inventory</Button></Link>
-          <Link to="/transfers"><Button size="sm" variant="ghost"><ArrowLeftRight className="h-3.5 w-3.5" /> View Transfers</Button></Link>
-          <Link to="/inquiries"><Button size="sm" variant="ghost"><MessageSquare className="h-3.5 w-3.5" /> Manage Inquiries</Button></Link>
+        <Card className="p-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <span className="col-span-2 px-2 text-xs font-medium text-muted-foreground sm:col-span-1">Quick Actions:</span>
+          <Link to="/inventory/new"><Button size="sm" variant="ghost" className="w-full justify-start sm:w-auto"><Bike className="h-3.5 w-3.5" /> Add Vehicle</Button></Link>
+          <Link to="/network-inventory"><Button size="sm" variant="ghost" className="w-full justify-start sm:w-auto"><Search className="h-3.5 w-3.5" /> Network Inventory</Button></Link>
+          <Link to="/transfers"><Button size="sm" variant="ghost" className="w-full justify-start sm:w-auto"><ArrowLeftRight className="h-3.5 w-3.5" /> View Transfers</Button></Link>
+          <Link to="/inquiries"><Button size="sm" variant="ghost" className="w-full justify-start sm:w-auto"><MessageSquare className="h-3.5 w-3.5" /> Manage Inquiries</Button></Link>
         </Card>
       )}
 

@@ -352,7 +352,7 @@ export function AddVehiclePage() {
           </div>
         )}
 
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
           <Button type="button" variant="secondary" onClick={() => navigate('/inventory')} disabled={isSubmitting}>
             Cancel
           </Button>

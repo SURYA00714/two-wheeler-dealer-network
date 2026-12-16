@@ -73,6 +73,7 @@ class DealerSummarySchema(Schema):
     dealership_name = fields.Str()
     city = fields.Str()
     state = fields.Str()
+    phone = fields.Str()
 
 
 class BikePublicSchema(Schema):

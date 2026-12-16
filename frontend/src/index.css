@@ -73,14 +73,30 @@
   to { stroke-dashoffset: -48; }
 }
 
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes flow-dot {
+  0% { transform: translateX(0); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
 .animate-moto-glide { animation: moto-glide 1.3s ease-in-out infinite; }
 .animate-wheel-spin { transform-box: fill-box; transform-origin: center; animation: wheel-spin 0.9s linear infinite; }
 .animate-road-scroll { animation: road-scroll 0.85s linear infinite; }
+.animate-fade-up { animation: fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-flow-dot { animation: flow-dot 2.4s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-moto-glide,
   .animate-wheel-spin,
-  .animate-road-scroll {
+  .animate-road-scroll,
+  .animate-fade-up,
+  .animate-flow-dot {
     animation: none;
   }
 }

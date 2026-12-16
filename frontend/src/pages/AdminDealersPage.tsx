@@ -143,7 +143,26 @@ export function AdminDealersPage({ defaultTab = 'overview' }: { defaultTab?: 'ov
 
       {tab === 'pending' && (
         pendingQuery.isLoading ? <LoadingState /> : pendingQuery.error ? <ErrorBanner message={(pendingQuery.error as Error).message} /> : (
-          <DataTable columns={dealerColumns} data={pendingQuery.data?.dealers ?? []} />
+          <DataTable
+            columns={dealerColumns}
+            data={pendingQuery.data?.dealers ?? []}
+            renderMobileCard={(d) => (
+              <Card className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold">{d.dealership_name}</p>
+                    <p className="font-mono text-xs text-muted-foreground">{d.dealer_id}</p>
+                  </div>
+                  <Badge variant={statusVariant(d.verification_status)}>{d.verification_status}</Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">{d.city}, {d.state} • {d.email}</p>
+                <div className="flex gap-2 border-t pt-2.5">
+                  <Button size="sm" onClick={() => verifyMut.mutate({ id: d.id, decision: 'VERIFIED' })}>Verify</Button>
+                  <Button size="sm" variant="danger" onClick={() => verifyMut.mutate({ id: d.id, decision: 'REJECTED' })}>Reject</Button>
+                </div>
+              </Card>
+            )}
+          />
         )
       )}
 
@@ -153,14 +172,52 @@ export function AdminDealersPage({ defaultTab = 'overview' }: { defaultTab?: 'ov
             <Input placeholder="Search dealership name, DLR-ID, or city..." value={search} onChange={(e) => setSearch(e.target.value)} />
           </Card>
           {allQuery.isLoading ? <LoadingState /> : allQuery.error ? <ErrorBanner message={(allQuery.error as Error).message} /> : (
-            <DataTable columns={dealerColumns} data={allDealers} />
+            <DataTable
+              columns={dealerColumns}
+              data={allDealers}
+              renderMobileCard={(d) => (
+                <Card className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold">{d.dealership_name}</p>
+                      <p className="font-mono text-xs text-muted-foreground">{d.dealer_id}</p>
+                    </div>
+                    <Badge variant={statusVariant(d.account_status || 'ACTIVE')}>{d.account_status || 'ACTIVE'}</Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{d.city}, {d.state} • {d.verification_status}</p>
+                  <div className="flex flex-wrap gap-2 border-t pt-2.5">
+                    {d.verification_status !== 'VERIFIED' && (
+                      <Button size="sm" onClick={() => verifyMut.mutate({ id: d.id, decision: 'VERIFIED' })}>Verify</Button>
+                    )}
+                    {d.account_status === 'ACTIVE' ? (
+                      <Button size="sm" variant="secondary" onClick={() => suspendMut.mutate({ id: d.id, account_status: 'SUSPENDED' })}>Suspend</Button>
+                    ) : (
+                      <Button size="sm" variant="secondary" onClick={() => suspendMut.mutate({ id: d.id, account_status: 'ACTIVE' })}>Reactivate</Button>
+                    )}
+                  </div>
+                </Card>
+              )}
+            />
           )}
         </div>
       )}
 
       {tab === 'audit' && (
         auditQuery.isLoading ? <LoadingState /> : auditQuery.error ? <ErrorBanner message={(auditQuery.error as Error).message} /> : (
-          <DataTable columns={auditColumns} data={auditQuery.data?.audit_logs ?? []} />
+          <DataTable
+            columns={auditColumns}
+            data={auditQuery.data?.audit_logs ?? []}
+            renderMobileCard={(log) => (
+              <Card className="p-3.5 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-semibold">{log.action}</span>
+                  <span className="font-mono text-[11px] text-muted-foreground">Actor #{log.actor_id ?? 'SYS'}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">{log.entity_type} #{log.entity_id ?? '—'}</p>
+                <p className="text-[11px] text-muted-foreground">{new Date(log.timestamp).toLocaleString()}</p>
+              </Card>
+            )}
+          />
         )
       )}
     </div>
