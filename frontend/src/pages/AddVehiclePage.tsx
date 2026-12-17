@@ -37,6 +37,24 @@ const bikeSchema = z.object({
     .min(1980, 'Year must be 1980 or later')
     .max(MAX_YEAR, `Year cannot exceed ${MAX_YEAR}`),
   emission_standard: z.enum(['BS3', 'BS4', 'BS6', 'EV']),
+  registration_number: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.replace(/\s+/g, '').toUpperCase() : ''))
+    .refine(
+      (v) => !v || (/^[A-Z0-9-]{4,20}$/.test(v) && /[A-Z]/.test(v) && /\d/.test(v)),
+      'Registration number must be 4-20 alphanumeric characters with letters & digits (e.g. TN01AB1234)',
+    ),
+  chassis_number: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.replace(/\s+/g, '').toUpperCase() : ''))
+    .refine((v) => !v || /^[A-Z0-9-]{5,50}$/.test(v), 'Chassis number must be 5-50 alphanumeric characters'),
+  engine_number: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.replace(/\s+/g, '').toUpperCase() : ''))
+    .refine((v) => !v || /^[A-Z0-9-]{5,50}$/.test(v), 'Engine number must be 5-50 alphanumeric characters'),
   contact_phone: z
     .string()
     .transform((v) => v.replace(/[\s\-()]/g, ''))
@@ -142,6 +160,9 @@ export function AddVehiclePage() {
           ...values,
           model_id: Number(values.model_id),
           listing_price: String(values.listing_price),
+          registration_number: values.registration_number || null,
+          chassis_number: values.chassis_number || null,
+          engine_number: values.engine_number || null,
           description: values.description || null,
           is_draft: true,
         })
@@ -282,6 +303,24 @@ export function AddVehiclePage() {
               helperText="Auto-filled from your dealership profile; editable for this listing."
               error={errors.contact_phone?.message}
               {...register('contact_phone')}
+            />
+            <Input
+              label="Registration Number"
+              placeholder="e.g. TN01AB1234 (optional)"
+              error={errors.registration_number?.message}
+              {...register('registration_number')}
+            />
+            <Input
+              label="Chassis Number"
+              placeholder="e.g. ME4KC201... (optional)"
+              error={errors.chassis_number?.message}
+              {...register('chassis_number')}
+            />
+            <Input
+              label="Engine Number"
+              placeholder="e.g. KC20E104... (optional)"
+              error={errors.engine_number?.message}
+              {...register('engine_number')}
             />
           </div>
 

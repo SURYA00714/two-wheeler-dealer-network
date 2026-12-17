@@ -33,6 +33,7 @@ class Bike(db.Model):
     emission_standard: Mapped[str] = mapped_column(String(20), nullable=False, default="BS6")
     chassis_number: Mapped[str | None] = mapped_column(String(50), unique=True, nullable=True, index=True)
     engine_number: Mapped[str | None] = mapped_column(String(50), unique=True, nullable=True, index=True)
+    registration_number: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True, index=True)
     contact_phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     listing_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, index=True)
     availability_status: Mapped[str] = mapped_column(String(30), nullable=False, default="AVAILABLE", index=True)

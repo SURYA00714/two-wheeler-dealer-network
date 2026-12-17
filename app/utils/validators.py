@@ -8,6 +8,8 @@ PHONE_RE = re.compile(r"^\+?[1-9]\d{9,14}$")
 POSTAL_RE = re.compile(r"^[A-Za-z0-9\-\s]{4,10}$")
 COLOUR_RE = re.compile(r"^[A-Za-z\s\-/]{2,40}$")
 HAS_ALPHA_RE = re.compile(r"[A-Za-z]")
+SERIAL_RE = re.compile(r"^[A-Z0-9\-]{5,50}$")
+REG_NO_RE = re.compile(r"^[A-Z0-9\-]{4,20}$")
 
 
 def validate_phone(value: str) -> str:
@@ -45,3 +47,17 @@ def validate_model_year(value: int) -> int:
     if value < 1980 or value > max_year:
         raise ValidationError(f"Model year must be between 1980 and {max_year}.")
     return value
+
+
+def validate_serial_number(value: str, field_name: str = "Serial number") -> str:
+    cleaned = re.sub(r"\s+", "", value.strip().upper())
+    if not SERIAL_RE.match(cleaned):
+        raise ValidationError(f"{field_name} must be 5 to 50 alphanumeric characters.")
+    return cleaned
+
+
+def validate_registration_number(value: str) -> str:
+    cleaned = re.sub(r"\s+", "", value.strip().upper())
+    if not REG_NO_RE.match(cleaned) or not HAS_ALPHA_RE.search(cleaned) or not re.search(r"\d", cleaned):
+        raise ValidationError("Registration number must be 4 to 20 alphanumeric characters containing letters and digits (e.g. TN01AB1234).")
+    return cleaned

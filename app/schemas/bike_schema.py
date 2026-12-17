@@ -1,7 +1,24 @@
 """Marshmallow schemas for BikeModel, Bike, and BikePhoto."""
 
-from marshmallow import Schema, ValidationError, fields, validate, validates_schema
-from app.utils.validators import validate_alpha_text, validate_colour, validate_model_year, validate_phone
+from marshmallow import Schema, ValidationError, fields, pre_load, validate, validates_schema
+from app.utils.validators import (
+    validate_alpha_text,
+    validate_colour,
+    validate_model_year,
+    validate_phone,
+    validate_registration_number,
+    validate_serial_number,
+)
+
+
+def _blank_to_none(data: dict, keys: tuple[str, ...]) -> dict:
+    if not isinstance(data, dict):
+        return data
+    cleaned = dict(data)
+    for k in keys:
+        if k in cleaned and isinstance(cleaned[k], str) and not cleaned[k].strip():
+            cleaned[k] = None
+    return cleaned
 
 
 def mask_serial(value: str | None) -> str | None:
@@ -61,24 +78,41 @@ class BikeCreateSchema(Schema):
         load_default="BS6",
         validate=validate.OneOf(["BS3", "BS4", "BS6", "EV"]),
     )
-    chassis_number = fields.Str(required=False, allow_none=True, validate=validate.Length(min=5, max=50))
-    engine_number = fields.Str(required=False, allow_none=True, validate=validate.Length(min=5, max=50))
+    chassis_number = fields.Str(required=False, allow_none=True, validate=lambda v: validate_serial_number(v, "Chassis number"))
+    engine_number = fields.Str(required=False, allow_none=True, validate=lambda v: validate_serial_number(v, "Engine number"))
+    registration_number = fields.Str(required=False, allow_none=True, validate=validate_registration_number)
     contact_phone = fields.Str(required=False, allow_none=True, validate=validate_phone)
     listing_price = fields.Decimal(required=True, as_string=True, validate=validate.Range(min=1, max=50000000))
     description = fields.Str(required=False, allow_none=True, validate=validate.Length(max=2000))
     is_draft = fields.Bool(required=False, load_default=False)
 
+    @pre_load
+    def _normalize_blanks(self, data, **_kwargs):
+        return _blank_to_none(
+            data, ("bike_name", "chassis_number", "engine_number", "registration_number", "contact_phone", "description")
+        )
+
 
 class BikeUpdateSchema(Schema):
+    model_id = fields.Int()
     bike_name = fields.Str(allow_none=True, validate=validate.Length(min=2, max=160))
     variant = fields.Str(validate=validate.Length(min=1, max=100))
     colour = fields.Str(validate=validate_colour)
     manufacturing_year = fields.Int(validate=validate_model_year)
     emission_standard = fields.Str(validate=validate.OneOf(["BS3", "BS4", "BS6", "EV"]))
+    chassis_number = fields.Str(allow_none=True, validate=lambda v: validate_serial_number(v, "Chassis number"))
+    engine_number = fields.Str(allow_none=True, validate=lambda v: validate_serial_number(v, "Engine number"))
+    registration_number = fields.Str(allow_none=True, validate=validate_registration_number)
     contact_phone = fields.Str(allow_none=True, validate=validate_phone)
     listing_price = fields.Decimal(as_string=True, validate=validate.Range(min=1, max=50000000))
     availability_status = fields.Str(validate=validate.OneOf(["DRAFT", "AVAILABLE", "SOLD_OR_REMOVED"]))
     description = fields.Str(allow_none=True, validate=validate.Length(max=2000))
+
+    @pre_load
+    def _normalize_blanks(self, data, **_kwargs):
+        return _blank_to_none(
+            data, ("bike_name", "chassis_number", "engine_number", "registration_number", "contact_phone", "description")
+        )
 
 
 class DealerSummarySchema(Schema):
@@ -101,6 +135,7 @@ class BikePublicSchema(Schema):
     emission_standard = fields.Str()
     chassis_number = fields.Function(lambda obj: mask_serial(obj.chassis_number))
     engine_number = fields.Function(lambda obj: mask_serial(obj.engine_number))
+    registration_number = fields.Function(lambda obj: mask_serial(obj.registration_number))
     contact_phone = fields.Str(allow_none=True)
     listing_price = fields.Decimal(as_string=True)
     availability_status = fields.Str()
@@ -113,5 +148,6 @@ class BikePublicSchema(Schema):
 
 
 class BikePrivateSchema(BikePublicSchema):
-    chassis_number = fields.Str()
-    engine_number = fields.Str()
+    chassis_number = fields.Str(allow_none=True)
+    engine_number = fields.Str(allow_none=True)
+    registration_number = fields.Str(allow_none=True)

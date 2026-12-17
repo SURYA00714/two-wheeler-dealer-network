@@ -207,6 +207,18 @@ export function VehicleDetailsPage() {
                   {bike.contact_phone || bike.dealer.phone || '—'}
                 </a>
               </div>
+              <div>
+                <span className="block text-xs text-muted-foreground">Registration No.</span>
+                <span className="font-mono text-xs">{bike.registration_number || '—'}</span>
+              </div>
+              <div>
+                <span className="block text-xs text-muted-foreground">Chassis Number</span>
+                <span className="font-mono text-xs">{bike.chassis_number || '—'}</span>
+              </div>
+              <div>
+                <span className="block text-xs text-muted-foreground">Engine Number</span>
+                <span className="font-mono text-xs">{bike.engine_number || '—'}</span>
+              </div>
             </div>
 
             {bike.description && (

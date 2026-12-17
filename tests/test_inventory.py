@@ -199,3 +199,75 @@ def test_optional_serials_contact_phone_and_strict_validation(client, seed_data)
     assert "colour" in details
     assert "contact_phone" in details
     assert "listing_price" in details
+
+
+def test_edit_all_fields_including_chassis_engine_and_registration(client, seed_data):
+    hdr_a = login_headers(client, "DLR-ALPHA1")
+    hdr_b = login_headers(client, "DLR-BETA02")
+
+    create_resp = client.post(
+        "/api/v1/bikes",
+        json={
+            "model_id": seed_data["model"].id,
+            "bike_name": "Royal Enfield Classic",
+            "variant": "Signals",
+            "colour": "Marsh Grey",
+            "manufacturing_year": 2023,
+            "emission_standard": "BS6",
+            "registration_number": "TN01AB1234",
+            "chassis_number": "CHS990011",
+            "engine_number": "ENG990011",
+            "listing_price": "190000",
+        },
+        headers=hdr_a,
+    )
+    assert create_resp.status_code == 201
+    bike_id = create_resp.get_json()["bike"]["id"]
+
+    # Non-owner sees masked registration, chassis, and engine numbers
+    pub_view = client.get(f"/api/v1/bikes/{bike_id}", headers=hdr_b)
+    assert pub_view.status_code == 200
+    pub_bike = pub_view.get_json()["bike"]
+    assert pub_bike["registration_number"] == "******1234"
+    assert pub_bike["chassis_number"] == "*****0011"
+    assert pub_bike["engine_number"] == "*****0011"
+
+    # Owner can edit chassis, engine, registration, and all other fields after adding
+    upd = client.put(
+        f"/api/v1/bikes/{bike_id}",
+        json={
+            "bike_name": "Royal Enfield Classic 350 Updated",
+            "variant": "Dark Stealth",
+            "colour": "Stealth Black",
+            "manufacturing_year": 2024,
+            "emission_standard": "BS6",
+            "registration_number": "TN02CD5678",
+            "chassis_number": "CHS990022",
+            "engine_number": "ENG990022",
+            "contact_phone": "9876501122",
+            "listing_price": "205000",
+        },
+        headers=hdr_a,
+    )
+    assert upd.status_code == 200
+    updated = upd.get_json()["bike"]
+    assert updated["bike_name"] == "Royal Enfield Classic 350 Updated"
+    assert updated["registration_number"] == "TN02CD5678"
+    assert updated["chassis_number"] == "CHS990022"
+    assert updated["engine_number"] == "ENG990022"
+    assert updated["contact_phone"] == "9876501122"
+
+    # Duplicate registration number on another bike returns 409
+    dup_reg = client.post(
+        "/api/v1/bikes",
+        json={
+            "model_id": seed_data["model"].id,
+            "variant": "Base",
+            "colour": "Red",
+            "manufacturing_year": 2024,
+            "registration_number": "TN02CD5678",
+            "listing_price": "175000",
+        },
+        headers=hdr_a,
+    )
+    assert dup_reg.status_code == 409

@@ -107,6 +107,13 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
                     db.session.execute(text("ALTER TABLE bikes ALTER COLUMN chassis_number DROP NOT NULL"))
                     db.session.execute(text("ALTER TABLE bikes ALTER COLUMN engine_number DROP NOT NULL"))
                     db.session.execute(text("ALTER TABLE bikes ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(20)"))
+                    db.session.execute(text("ALTER TABLE bikes ADD COLUMN IF NOT EXISTS registration_number VARCHAR(20)"))
+                    db.session.execute(
+                        text(
+                            "CREATE UNIQUE INDEX IF NOT EXISTS ix_bikes_registration_number "
+                            "ON bikes (registration_number) WHERE registration_number IS NOT NULL"
+                        )
+                    )
                     db.session.commit()
                 if db.session.scalar(select(Dealer.id).limit(1)) is None:
                     seed_initial_data()

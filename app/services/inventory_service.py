@@ -56,6 +56,29 @@ def list_bike_models(q: str | None, page: int, per_page: int):
     return paginate_select(stmt, page, per_page)
 
 
+def _check_unique_identifiers(
+    chassis: str | None,
+    engine: str | None,
+    reg_no: str | None,
+    exclude_bike_id: int | None = None,
+) -> None:
+    """Ensure chassis, engine, and registration numbers are unique across all physical bikes."""
+    dup_filters = []
+    if chassis:
+        dup_filters.append(Bike.chassis_number == chassis)
+    if engine:
+        dup_filters.append(Bike.engine_number == engine)
+    if reg_no:
+        dup_filters.append(Bike.registration_number == reg_no)
+    if not dup_filters:
+        return
+    stmt = select(Bike).where(or_(*dup_filters))
+    if exclude_bike_id is not None:
+        stmt = stmt.where(Bike.id != exclude_bike_id)
+    if db.session.scalar(stmt) is not None:
+        raise ConflictError("A vehicle with this chassis, engine, or registration number already exists.")
+
+
 def create_bike(dealer: Dealer, data: dict) -> Bike:
     """Register a physical motorcycle/scooter unit in the dealer's inventory."""
     model = db.session.get(BikeModel, data["model_id"])
@@ -64,18 +87,12 @@ def create_bike(dealer: Dealer, data: dict) -> Bike:
 
     raw_chassis = data.get("chassis_number")
     raw_engine = data.get("engine_number")
+    raw_reg = data.get("registration_number")
     chassis = raw_chassis.strip().upper() if raw_chassis else None
     engine = raw_engine.strip().upper() if raw_engine else None
+    reg_no = raw_reg.strip().upper() if raw_reg else None
 
-    dup_filters = []
-    if chassis:
-        dup_filters.append(Bike.chassis_number == chassis)
-    if engine:
-        dup_filters.append(Bike.engine_number == engine)
-    if dup_filters:
-        dup = db.session.scalar(select(Bike).where(or_(*dup_filters)))
-        if dup is not None:
-            raise ConflictError("A vehicle with this chassis_number or engine_number already exists.")
+    _check_unique_identifiers(chassis, engine, reg_no)
 
     initial_status = "DRAFT" if data.get("is_draft") else "AVAILABLE"
     bike = Bike(
@@ -88,6 +105,7 @@ def create_bike(dealer: Dealer, data: dict) -> Bike:
         emission_standard=data.get("emission_standard", "BS6").strip().upper(),
         chassis_number=chassis,
         engine_number=engine,
+        registration_number=reg_no,
         contact_phone=(data.get("contact_phone") or dealer.phone).strip(),
         listing_price=Decimal(str(data["listing_price"])),
         availability_status=initial_status,
@@ -123,6 +141,25 @@ def update_bike(dealer: Dealer, bike_id: int, data: dict) -> Bike:
 
     if bike.availability_status in ("RESERVED", "IN_TRANSIT"):
         raise ConflictError(f"Cannot edit vehicle while status is {bike.availability_status}.")
+
+    if "model_id" in data and data["model_id"] != bike.model_id:
+        model = db.session.get(BikeModel, data["model_id"])
+        if model is None:
+            raise NotFoundError("BikeModel not found.")
+        bike.model_id = model.id
+
+    next_chassis = data["chassis_number"].strip().upper() if data.get("chassis_number") else (None if "chassis_number" in data else bike.chassis_number)
+    next_engine = data["engine_number"].strip().upper() if data.get("engine_number") else (None if "engine_number" in data else bike.engine_number)
+    next_reg = data["registration_number"].strip().upper() if data.get("registration_number") else (None if "registration_number" in data else bike.registration_number)
+    _check_unique_identifiers(
+        next_chassis if "chassis_number" in data else None,
+        next_engine if "engine_number" in data else None,
+        next_reg if "registration_number" in data else None,
+        exclude_bike_id=bike.id,
+    )
+    bike.chassis_number = next_chassis
+    bike.engine_number = next_engine
+    bike.registration_number = next_reg
 
     prev_status = bike.availability_status
     for field in ("bike_name", "variant", "colour", "manufacturing_year", "emission_standard", "contact_phone", "description"):

@@ -59,6 +59,7 @@ export interface Bike {
   contact_phone?: string | null
   chassis_number?: string | null
   engine_number?: string | null
+  registration_number?: string | null
   listing_price: string
   availability_status: AvailabilityStatus
   description?: string | null
