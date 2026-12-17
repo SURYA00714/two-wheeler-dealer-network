@@ -4,24 +4,18 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Camera, RefreshCw, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/context/AuthContext'
 import { inventoryApi } from '@/lib/services'
 import { ApiClientError } from '@/lib/api'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button, Card, ErrorBanner, Input } from '@/components/ui/Primitives'
+import {
+  FourSidePhotoUploader,
+  VEHICLE_PHOTO_SIDES,
+  validateVehiclePhoto,
+} from '@/components/inventory/FourSidePhotoUploader'
 import type { BikeModel, ImageSide } from '@/types/api'
-
-const SIDES: { key: ImageSide; label: string }[] = [
-  { key: 'FRONT', label: 'FRONT SIDE' },
-  { key: 'BACK', label: 'BACK SIDE' },
-  { key: 'LEFT', label: 'LEFT SIDE' },
-  { key: 'RIGHT', label: 'RIGHT SIDE' },
-]
-
-const MAX_BYTES = 5 * 1024 * 1024
-const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 const MAX_YEAR = new Date().getFullYear() + 1
 
@@ -98,7 +92,6 @@ export function AddVehiclePage() {
   } = useForm<BikeFormValues>({
     resolver: zodResolver(bikeSchema),
     defaultValues: {
-      manufacturing_year: Math.min(2024, MAX_YEAR),
       emission_standard: 'BS6',
       contact_phone: dealer?.phone || '',
     },
@@ -125,24 +118,47 @@ export function AddVehiclePage() {
   })
 
   const handleSideFile = (side: ImageSide, file: File | undefined) => {
-    if (!file) return
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      setSideErrors((prev) => ({ ...prev, [side]: 'Only PNG, JPG, or WEBP files allowed.' }))
+    if (!file) {
+      setSideFiles((prev) => ({ ...prev, [side]: undefined }))
       return
     }
-    if (file.size > MAX_BYTES) {
-      setSideErrors((prev) => ({ ...prev, [side]: 'Image must be 5 MB or smaller.' }))
+    const err = validateVehiclePhoto(file)
+    if (err) {
+      setSideErrors((prev) => ({ ...prev, [side]: err }))
       return
     }
     setSideErrors((prev) => ({ ...prev, [side]: undefined }))
     setSideFiles((prev) => ({ ...prev, [side]: file }))
   }
 
+  const handleBulkFiles = (fileList: FileList | File[]) => {
+    const files = Array.from(fileList).slice(0, 4)
+    if (!files.length) return
+    const nextFiles = { ...sideFiles }
+    const nextErrors = { ...sideErrors }
+    const emptySides = VEHICLE_PHOTO_SIDES.map((s) => s.key).filter((k) => !nextFiles[k])
+    const targets = files.length === 4 || emptySides.length === 0 ? VEHICLE_PHOTO_SIDES.map((s) => s.key) : emptySides
+
+    files.forEach((file, idx) => {
+      const side = targets[idx]
+      if (!side) return
+      const err = validateVehiclePhoto(file)
+      if (err) {
+        nextErrors[side] = err
+      } else {
+        nextErrors[side] = undefined
+        nextFiles[side] = file
+      }
+    })
+    setSideFiles(nextFiles)
+    setSideErrors(nextErrors)
+  }
+
   const submitListing = async (values: BikeFormValues, asDraft: boolean) => {
     setServerError(null)
     if (!asDraft) {
       const missing: Partial<Record<ImageSide, string>> = {}
-      for (const s of SIDES) {
+      for (const s of VEHICLE_PHOTO_SIDES) {
         if (!sideFiles[s.key]) missing[s.key] = `${s.label} photograph is required`
       }
       if (Object.keys(missing).length > 0) {
@@ -170,7 +186,7 @@ export function AddVehiclePage() {
         setCreatedBikeId(bikeId)
       }
 
-      const uploadedSides = SIDES.filter((s) => !!sideFiles[s.key])
+      const uploadedSides = VEHICLE_PHOTO_SIDES.filter((s) => !!sideFiles[s.key])
       for (let i = 0; i < uploadedSides.length; i++) {
         const s = uploadedSides[i]
         const file = sideFiles[s.key]!
@@ -228,8 +244,8 @@ export function AddVehiclePage() {
 
           {showNewModel && (
             <div className="grid grid-cols-1 gap-3 rounded-md border bg-muted/40 p-4 sm:grid-cols-2">
-              <Input label="Manufacturer" value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} />
-              <Input label="Model Name" value={modelName} onChange={(e) => setModelName(e.target.value)} />
+              <Input label="Manufacturer" placeholder="e.g. Yamaha" value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} />
+              <Input label="Model Name" placeholder="e.g. YZF R15 V3" value={modelName} onChange={(e) => setModelName(e.target.value)} />
               <div>
                 <label className="mb-1.5 block text-xs font-medium">Category</label>
                 <select
@@ -242,7 +258,7 @@ export function AddVehiclePage() {
                   <option value="ELECTRIC_TWO_WHEELER">Electric Two-Wheeler</option>
                 </select>
               </div>
-              <Input label="Engine Capacity (cc)" type="number" min="0" value={engineCc} onChange={(e) => setEngineCc(e.target.value)} />
+              <Input label="Engine Capacity (cc)" type="number" min="0" placeholder="e.g. 155" value={engineCc} onChange={(e) => setEngineCc(e.target.value)} />
               <div className="sm:col-span-2">
                 <Button type="button" size="sm" onClick={() => createModelMut.mutate()} disabled={createModelMut.isPending}>
                   {createModelMut.isPending ? 'Saving...' : 'Save Model Entry'}
@@ -359,74 +375,12 @@ export function AddVehiclePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {SIDES.map(({ key, label }) => {
-              const file = sideFiles[key]
-              const err = sideErrors[key]
-              return (
-                <div key={key} className="space-y-1.5">
-                  <div
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault()
-                      handleSideFile(key, e.dataTransfer.files?.[0])
-                    }}
-                    className={`relative flex h-44 flex-col items-center justify-center overflow-hidden rounded-lg border border-dashed transition-colors ${
-                      err ? 'border-destructive bg-destructive/5' : 'border-input bg-muted/30 hover:bg-muted/50'
-                    }`}
-                  >
-                    {file ? (
-                      <>
-                        <img
-                          src={URL.createObjectURL(file)}
-                          alt={label}
-                          className="h-full w-full object-cover"
-                        />
-                        <span className="absolute left-2 top-2 rounded bg-background/90 px-2 py-0.5 text-[10px] font-semibold">
-                          {label}
-                        </span>
-                        <div className="absolute right-2 top-2 flex gap-1">
-                          <label
-                            title="Replace image"
-                            className="cursor-pointer rounded-md bg-background/90 p-1.5 text-foreground shadow hover:bg-background"
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp"
-                              className="hidden"
-                              onChange={(e) => handleSideFile(key, e.target.files?.[0])}
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${label}`}
-                            onClick={() => setSideFiles((prev) => ({ ...prev, [key]: undefined }))}
-                            className="rounded-md bg-background/90 p-1.5 text-destructive shadow hover:bg-background"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center p-4 text-center">
-                        <Camera className="h-6 w-6 text-muted-foreground" />
-                        <span className="mt-2 text-xs font-semibold text-foreground">{label}</span>
-                        <span className="mt-0.5 text-[11px] text-muted-foreground">Click or drag &amp; drop</span>
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          className="hidden"
-                          onChange={(e) => handleSideFile(key, e.target.files?.[0])}
-                        />
-                      </label>
-                    )}
-                  </div>
-                  {err && <p className="text-xs text-destructive">{err}</p>}
-                </div>
-              )
-            })}
-          </div>
+          <FourSidePhotoUploader
+            sideFiles={sideFiles}
+            onChangeSideFile={handleSideFile}
+            onBulkFiles={handleBulkFiles}
+            sideErrors={sideErrors}
+          />
         </Card>
 
         {uploadProgress && (

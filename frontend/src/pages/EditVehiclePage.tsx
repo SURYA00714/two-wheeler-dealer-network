@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -6,6 +6,11 @@ import { inventoryApi } from '@/lib/services'
 import { ApiClientError } from '@/lib/api'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button, Card, ErrorBanner, Input, LoadingState } from '@/components/ui/Primitives'
+import {
+  FourSidePhotoUploader,
+  VEHICLE_PHOTO_SIDES,
+  validateVehiclePhoto,
+} from '@/components/inventory/FourSidePhotoUploader'
 import type { BikeModel, ImageSide } from '@/types/api'
 
 const MAX_YEAR = new Date().getFullYear() + 1
@@ -29,8 +34,8 @@ export function EditVehiclePage() {
   const [contactPhone, setContactPhone] = useState('')
   const [status, setStatus] = useState('AVAILABLE')
   const [description, setDescription] = useState('')
-  const [photoSide, setPhotoSide] = useState<ImageSide>('FRONT')
-  const [files, setFiles] = useState<FileList | null>(null)
+  const [sideFiles, setSideFiles] = useState<Partial<Record<ImageSide, File>>>({})
+  const [sideErrors, setSideErrors] = useState<Partial<Record<ImageSide, string>>>({})
 
   const { data, isLoading } = useQuery({
     queryKey: ['bike', id],
@@ -60,7 +65,52 @@ export function EditVehiclePage() {
     }
   }, [data])
 
+  const existingUrls = useMemo(() => {
+    const map: Partial<Record<ImageSide, string>> = {}
+    data?.bike.photos.forEach((p) => {
+      if (p.image_side) map[p.image_side] = p.image_url
+    })
+    return map
+  }, [data?.bike.photos])
+
   if (isLoading) return <LoadingState text="Loading vehicle..." />
+
+  const handleSideFile = (side: ImageSide, file: File | undefined) => {
+    if (!file) {
+      setSideFiles((prev) => ({ ...prev, [side]: undefined }))
+      return
+    }
+    const err = validateVehiclePhoto(file)
+    if (err) {
+      setSideErrors((prev) => ({ ...prev, [side]: err }))
+      return
+    }
+    setSideErrors((prev) => ({ ...prev, [side]: undefined }))
+    setSideFiles((prev) => ({ ...prev, [side]: file }))
+  }
+
+  const handleBulkFiles = (fileList: FileList | File[]) => {
+    const files = Array.from(fileList).slice(0, 4)
+    if (!files.length) return
+    const nextFiles = { ...sideFiles }
+    const nextErrors = { ...sideErrors }
+    const emptySides = VEHICLE_PHOTO_SIDES.map((s) => s.key).filter((k) => !nextFiles[k] && !existingUrls[k])
+    const targets = files.length === 4 || emptySides.length === 0 ? VEHICLE_PHOTO_SIDES.map((s) => s.key) : emptySides
+
+    files.forEach((file, idx) => {
+      const side = targets[idx]
+      if (!side) return
+      const err = validateVehiclePhoto(file)
+      if (err) {
+        nextErrors[side] = err
+      } else {
+        nextErrors[side] = undefined
+        nextFiles[side] = file
+      }
+    })
+    setSideFiles(nextFiles)
+    setSideErrors(nextErrors)
+  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -82,11 +132,13 @@ export function EditVehiclePage() {
         availability_status: status,
         description: description || null,
       })
-      if (files && files.length > 0) {
+      for (const s of VEHICLE_PHOTO_SIDES) {
+        const file = sideFiles[s.key]
+        if (!file) continue
         const fd = new FormData()
-        Array.from(files).forEach((f) => fd.append('photos', f))
-        fd.append('image_side', photoSide)
-        fd.append('image_type', photoSide === 'FRONT' ? 'PRIMARY' : 'SIDE')
+        fd.append('photos', file)
+        fd.append('image_side', s.key)
+        fd.append('image_type', s.key === 'FRONT' ? 'PRIMARY' : 'SIDE')
         await inventoryApi.uploadPhotos(id!, fd)
       }
       toast.success('Vehicle updated')
@@ -122,9 +174,9 @@ export function EditVehiclePage() {
               ))}
             </select>
           </div>
-          <Input label="Variant *" required value={variant} onChange={(e) => setVariant(e.target.value)} />
-          <Input label="Colour *" required value={colour} onChange={(e) => setColour(e.target.value)} />
-          <Input label="Manufacturing Year *" type="number" min="1980" max={MAX_YEAR} required value={year} onChange={(e) => setYear(e.target.value)} />
+          <Input label="Variant *" placeholder="e.g. Racing Blue ABS" required value={variant} onChange={(e) => setVariant(e.target.value)} />
+          <Input label="Colour *" placeholder="e.g. Metallic Blue" required value={colour} onChange={(e) => setColour(e.target.value)} />
+          <Input label="Manufacturing Year *" placeholder="e.g. 2024" type="number" min="1980" max={MAX_YEAR} required value={year} onChange={(e) => setYear(e.target.value)} />
           <div className="space-y-1.5">
             <label className="block text-xs font-medium">Emission Standard *</label>
             <select
@@ -138,8 +190,8 @@ export function EditVehiclePage() {
               <option value="EV">EV (Electric)</option>
             </select>
           </div>
-          <Input label="Listing Price (INR) *" type="number" min="1" step="1" required value={price} onChange={(e) => setPrice(e.target.value)} />
-          <Input label="Contact Phone *" type="tel" required value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
+          <Input label="Listing Price (INR) *" placeholder="e.g. 125000" type="number" min="1" step="1" required value={price} onChange={(e) => setPrice(e.target.value)} />
+          <Input label="Contact Phone *" placeholder="e.g. 9876543210" type="tel" required value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
           <Input label="Registration Number" placeholder="e.g. TN01AB1234" value={registrationNumber} onChange={(e) => setRegistrationNumber(e.target.value.toUpperCase())} />
           <Input label="Chassis Number" placeholder="e.g. ME4KC201..." value={chassisNumber} onChange={(e) => setChassisNumber(e.target.value.toUpperCase())} />
           <Input label="Engine Number" placeholder="e.g. KC20E104..." value={engineNumber} onChange={(e) => setEngineNumber(e.target.value.toUpperCase())} />
@@ -159,27 +211,21 @@ export function EditVehiclePage() {
             <label className="block text-xs font-medium">Description</label>
             <textarea
               rows={3}
+              placeholder="e.g. Single-owner, showroom condition, full service history..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             />
           </div>
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium">Photo Side Slot</label>
-            <select
-              value={photoSide}
-              onChange={(e) => setPhotoSide(e.target.value as ImageSide)}
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-            >
-              <option value="FRONT">FRONT SIDE</option>
-              <option value="BACK">BACK SIDE</option>
-              <option value="LEFT">LEFT SIDE</option>
-              <option value="RIGHT">RIGHT SIDE</option>
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium">Upload / Replace Photo</label>
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setFiles(e.target.files)} className="text-sm" />
+          <div className="sm:col-span-2 space-y-2 border-t pt-4">
+            <label className="block text-xs font-semibold">Vehicle Photographs (Front, Back, Left, Right)</label>
+            <FourSidePhotoUploader
+              sideFiles={sideFiles}
+              onChangeSideFile={handleSideFile}
+              onBulkFiles={handleBulkFiles}
+              sideErrors={sideErrors}
+              existingUrls={existingUrls}
+            />
           </div>
           <div className="sm:col-span-2 pt-2">
             <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</Button>
