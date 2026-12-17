@@ -62,14 +62,20 @@ def create_bike(dealer: Dealer, data: dict) -> Bike:
     if model is None:
         raise NotFoundError("BikeModel not found.")
 
-    chassis = data["chassis_number"].strip().upper()
-    engine = data["engine_number"].strip().upper()
+    raw_chassis = data.get("chassis_number")
+    raw_engine = data.get("engine_number")
+    chassis = raw_chassis.strip().upper() if raw_chassis else None
+    engine = raw_engine.strip().upper() if raw_engine else None
 
-    dup = db.session.scalar(
-        select(Bike).where(or_(Bike.chassis_number == chassis, Bike.engine_number == engine))
-    )
-    if dup is not None:
-        raise ConflictError("A vehicle with this chassis_number or engine_number already exists.")
+    dup_filters = []
+    if chassis:
+        dup_filters.append(Bike.chassis_number == chassis)
+    if engine:
+        dup_filters.append(Bike.engine_number == engine)
+    if dup_filters:
+        dup = db.session.scalar(select(Bike).where(or_(*dup_filters)))
+        if dup is not None:
+            raise ConflictError("A vehicle with this chassis_number or engine_number already exists.")
 
     initial_status = "DRAFT" if data.get("is_draft") else "AVAILABLE"
     bike = Bike(
@@ -82,6 +88,7 @@ def create_bike(dealer: Dealer, data: dict) -> Bike:
         emission_standard=data.get("emission_standard", "BS6").strip().upper(),
         chassis_number=chassis,
         engine_number=engine,
+        contact_phone=(data.get("contact_phone") or dealer.phone).strip(),
         listing_price=Decimal(str(data["listing_price"])),
         availability_status=initial_status,
         description=data.get("description"),
@@ -118,7 +125,7 @@ def update_bike(dealer: Dealer, bike_id: int, data: dict) -> Bike:
         raise ConflictError(f"Cannot edit vehicle while status is {bike.availability_status}.")
 
     prev_status = bike.availability_status
-    for field in ("bike_name", "variant", "colour", "manufacturing_year", "emission_standard", "description"):
+    for field in ("bike_name", "variant", "colour", "manufacturing_year", "emission_standard", "contact_phone", "description"):
         if field in data:
             val = data[field]
             setattr(bike, field, val.strip() if isinstance(val, str) else val)

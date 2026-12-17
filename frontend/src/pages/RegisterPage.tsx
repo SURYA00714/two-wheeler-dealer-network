@@ -12,14 +12,17 @@ import type { Dealer } from '@/types/api'
 
 const registerSchema = z
   .object({
-    dealership_name: z.string().min(2, 'Dealership name is required'),
-    owner_name: z.string().min(2, 'Owner name is required'),
+    dealership_name: z.string().min(2, 'Dealership name is required').regex(/[A-Za-z]/, 'Must contain letters'),
+    owner_name: z.string().min(2, 'Owner name is required').regex(/[A-Za-z]/, 'Must contain letters'),
     email: z.string().email('Valid email required'),
-    phone: z.string().min(7, 'Valid phone number required'),
+    phone: z
+      .string()
+      .transform((v) => v.replace(/[\s\-()]/g, ''))
+      .refine((v) => /^\+?[1-9]\d{9,14}$/.test(v), 'Enter a valid 10-15 digit phone number'),
     address: z.string().min(3, 'Street address is required'),
-    city: z.string().min(2, 'City is required'),
-    state: z.string().min(2, 'State is required'),
-    postal_code: z.string().min(3, 'Postal code is required'),
+    city: z.string().min(2, 'City is required').regex(/[A-Za-z]/, 'City must contain letters'),
+    state: z.string().min(2, 'State is required').regex(/[A-Za-z]/, 'State must contain letters'),
+    postal_code: z.string().regex(/^[A-Za-z0-9\-\s]{4,10}$/, 'Enter a valid 4-10 character postal code'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
     confirm_password: z.string().min(8, 'Please confirm your password'),
   })

@@ -199,8 +199,13 @@ export function VehicleDetailsPage() {
                 <span className="font-mono">{bike.model.engine_capacity}cc</span>
               </div>
               <div>
-                <span className="block text-xs text-muted-foreground">Chassis / Engine</span>
-                <span className="font-mono text-xs">{bike.chassis_number} / {bike.engine_number}</span>
+                <span className="block text-xs text-muted-foreground">Contact Phone</span>
+                <a
+                  href={`tel:${bike.contact_phone || bike.dealer.phone || ''}`}
+                  className="font-mono text-xs font-medium text-accent hover:underline"
+                >
+                  {bike.contact_phone || bike.dealer.phone || '—'}
+                </a>
               </div>
             </div>
 

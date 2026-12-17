@@ -1,6 +1,7 @@
 """Marshmallow schemas for BikeModel, Bike, and BikePhoto."""
 
-from marshmallow import Schema, fields, validate
+from marshmallow import Schema, ValidationError, fields, validate, validates_schema
+from app.utils.validators import validate_alpha_text, validate_colour, validate_model_year, validate_phone
 
 
 def mask_serial(value: str | None) -> str | None:
@@ -13,14 +14,21 @@ def mask_serial(value: str | None) -> str | None:
 
 
 class BikeModelCreateSchema(Schema):
-    manufacturer = fields.Str(required=True, validate=validate.Length(min=2, max=100))
-    model_name = fields.Str(required=True, validate=validate.Length(min=1, max=120))
+    manufacturer = fields.Str(required=True, validate=[validate.Length(min=2, max=100), lambda v: validate_alpha_text(v, "Manufacturer")])
+    model_name = fields.Str(required=True, validate=[validate.Length(min=1, max=120), lambda v: validate_alpha_text(v, "Model name")])
     category = fields.Str(
         load_default="MOTORCYCLE",
         validate=validate.OneOf(["MOTORCYCLE", "SCOOTER", "ELECTRIC_TWO_WHEELER"]),
     )
     engine_capacity = fields.Int(required=True, validate=validate.Range(min=0, max=2500))
     specifications = fields.Dict(required=False, allow_none=True)
+
+    @validates_schema
+    def _validate_engine_for_category(self, data, **_kwargs):
+        cat = data.get("category", "MOTORCYCLE")
+        cc = data.get("engine_capacity", 0)
+        if cat != "ELECTRIC_TWO_WHEELER" and cc < 49:
+            raise ValidationError({"engine_capacity": ["Engine capacity must be at least 49cc for fuel two-wheelers."]})
 
 
 class BikeModelSchema(Schema):
@@ -44,25 +52,31 @@ class BikePhotoSchema(Schema):
 
 class BikeCreateSchema(Schema):
     model_id = fields.Int(required=True)
-    bike_name = fields.Str(required=False, allow_none=True, validate=validate.Length(max=160))
+    bike_name = fields.Str(required=False, allow_none=True, validate=validate.Length(min=2, max=160))
     variant = fields.Str(required=True, validate=validate.Length(min=1, max=100))
-    colour = fields.Str(required=True, validate=validate.Length(min=2, max=60))
-    manufacturing_year = fields.Int(required=True, validate=validate.Range(min=1980, max=2100))
-    emission_standard = fields.Str(required=False, load_default="BS6", validate=validate.Length(min=2, max=20))
-    chassis_number = fields.Str(required=True, validate=validate.Length(min=5, max=50))
-    engine_number = fields.Str(required=True, validate=validate.Length(min=5, max=50))
-    listing_price = fields.Decimal(required=True, as_string=True, validate=validate.Range(min=1))
+    colour = fields.Str(required=True, validate=validate_colour)
+    manufacturing_year = fields.Int(required=True, validate=validate_model_year)
+    emission_standard = fields.Str(
+        required=False,
+        load_default="BS6",
+        validate=validate.OneOf(["BS3", "BS4", "BS6", "EV"]),
+    )
+    chassis_number = fields.Str(required=False, allow_none=True, validate=validate.Length(min=5, max=50))
+    engine_number = fields.Str(required=False, allow_none=True, validate=validate.Length(min=5, max=50))
+    contact_phone = fields.Str(required=False, allow_none=True, validate=validate_phone)
+    listing_price = fields.Decimal(required=True, as_string=True, validate=validate.Range(min=1, max=50000000))
     description = fields.Str(required=False, allow_none=True, validate=validate.Length(max=2000))
     is_draft = fields.Bool(required=False, load_default=False)
 
 
 class BikeUpdateSchema(Schema):
-    bike_name = fields.Str(allow_none=True, validate=validate.Length(max=160))
+    bike_name = fields.Str(allow_none=True, validate=validate.Length(min=2, max=160))
     variant = fields.Str(validate=validate.Length(min=1, max=100))
-    colour = fields.Str(validate=validate.Length(min=2, max=60))
-    manufacturing_year = fields.Int(validate=validate.Range(min=1980, max=2100))
-    emission_standard = fields.Str(validate=validate.Length(min=2, max=20))
-    listing_price = fields.Decimal(as_string=True, validate=validate.Range(min=1))
+    colour = fields.Str(validate=validate_colour)
+    manufacturing_year = fields.Int(validate=validate_model_year)
+    emission_standard = fields.Str(validate=validate.OneOf(["BS3", "BS4", "BS6", "EV"]))
+    contact_phone = fields.Str(allow_none=True, validate=validate_phone)
+    listing_price = fields.Decimal(as_string=True, validate=validate.Range(min=1, max=50000000))
     availability_status = fields.Str(validate=validate.OneOf(["DRAFT", "AVAILABLE", "SOLD_OR_REMOVED"]))
     description = fields.Str(allow_none=True, validate=validate.Length(max=2000))
 
@@ -87,6 +101,7 @@ class BikePublicSchema(Schema):
     emission_standard = fields.Str()
     chassis_number = fields.Function(lambda obj: mask_serial(obj.chassis_number))
     engine_number = fields.Function(lambda obj: mask_serial(obj.engine_number))
+    contact_phone = fields.Str(allow_none=True)
     listing_price = fields.Decimal(as_string=True)
     availability_status = fields.Str()
     description = fields.Str(allow_none=True)

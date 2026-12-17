@@ -2,8 +2,8 @@
 
 from flask import jsonify
 from marshmallow import ValidationError
-from sqlalchemy.exc import IntegrityError
-from werkzeug.exceptions import HTTPException
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 
 from app.errors.exceptions import APIError
 
@@ -45,6 +45,35 @@ def register_error_handlers(app):
                 }
             ),
             409,
+        )
+
+    @app.errorhandler(RequestEntityTooLarge)
+    def handle_file_too_large(_err: RequestEntityTooLarge):
+        return (
+            jsonify(
+                {
+                    "error": {
+                        "code": "PAYLOAD_TOO_LARGE",
+                        "message": "Uploaded file exceeds the 5 MB request limit.",
+                    }
+                }
+            ),
+            413,
+        )
+
+    @app.errorhandler(SQLAlchemyError)
+    def handle_db_error(err: SQLAlchemyError):
+        app.logger.exception("Database error: %s", err)
+        return (
+            jsonify(
+                {
+                    "error": {
+                        "code": "DATABASE_UNAVAILABLE",
+                        "message": "Database operation failed. Please retry shortly.",
+                    }
+                }
+            ),
+            503,
         )
 
     @app.errorhandler(HTTPException)

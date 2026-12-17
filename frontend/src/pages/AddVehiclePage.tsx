@@ -23,16 +23,28 @@ const SIDES: { key: ImageSide; label: string }[] = [
 const MAX_BYTES = 5 * 1024 * 1024
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
+const MAX_YEAR = new Date().getFullYear() + 1
+
 const bikeSchema = z.object({
   bike_name: z.string().min(2, 'Bike name is required (e.g. Yamaha YZF R15 V3)'),
   model_id: z.string().min(1, 'Select a manufacturer & model'),
   variant: z.string().min(1, 'Variant is required'),
-  colour: z.string().min(2, 'Colour is required'),
-  manufacturing_year: z.coerce.number().min(1980).max(2100),
-  emission_standard: z.string().min(2, 'Emission standard is required (e.g. BS6)'),
-  chassis_number: z.string().min(5, 'Chassis number must be at least 5 characters'),
-  engine_number: z.string().min(5, 'Engine number must be at least 5 characters'),
-  listing_price: z.coerce.number().positive('Listing price must be positive'),
+  colour: z
+    .string()
+    .regex(/^[A-Za-z\s\-/]{2,40}$/, 'Colour must contain only letters, spaces, or hyphens'),
+  manufacturing_year: z.coerce
+    .number()
+    .min(1980, 'Year must be 1980 or later')
+    .max(MAX_YEAR, `Year cannot exceed ${MAX_YEAR}`),
+  emission_standard: z.enum(['BS3', 'BS4', 'BS6', 'EV']),
+  contact_phone: z
+    .string()
+    .transform((v) => v.replace(/[\s\-()]/g, ''))
+    .refine((v) => /^\+?[1-9]\d{9,14}$/.test(v), 'Enter a valid 10-15 digit phone number'),
+  listing_price: z.coerce
+    .number()
+    .min(1, 'Listing price must be at least ₹1')
+    .max(50000000, 'Listing price cannot exceed ₹5,00,00,000'),
   description: z.string().max(2000).optional(),
 })
 
@@ -67,7 +79,11 @@ export function AddVehiclePage() {
     formState: { errors, isSubmitting },
   } = useForm<BikeFormValues>({
     resolver: zodResolver(bikeSchema),
-    defaultValues: { manufacturing_year: 2024, emission_standard: 'BS6' },
+    defaultValues: {
+      manufacturing_year: Math.min(2024, MAX_YEAR),
+      emission_standard: 'BS6',
+      contact_phone: dealer?.phone || '',
+    },
   })
 
   const selectedModelId = watch('model_id')
@@ -239,16 +255,34 @@ export function AddVehiclePage() {
 
             <Input label="Variant *" placeholder="e.g. Racing Blue" error={errors.variant?.message} {...register('variant')} />
             <Input label="Colour *" placeholder="e.g. Metallic Blue" error={errors.colour?.message} {...register('colour')} />
-            <Input label="Model Year *" type="number" min="1980" max="2100" placeholder="2022" error={errors.manufacturing_year?.message} {...register('manufacturing_year')} />
-            <Input label="Emission Standard *" placeholder="BS6" error={errors.emission_standard?.message} {...register('emission_standard')} />
+            <Input label="Model Year *" type="number" min="1980" max={MAX_YEAR} placeholder="2024" error={errors.manufacturing_year?.message} {...register('manufacturing_year')} />
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium">Emission Standard *</label>
+              <select
+                {...register('emission_standard')}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="BS6">BS6</option>
+                <option value="BS4">BS4</option>
+                <option value="BS3">BS3</option>
+                <option value="EV">EV (Electric)</option>
+              </select>
+              {errors.emission_standard && <p className="text-xs text-destructive">{errors.emission_standard.message}</p>}
+            </div>
             <Input
               label="Engine Capacity"
               disabled
               value={selectedModel ? `${selectedModel.engine_capacity} cc` : 'Select model above'}
             />
             <Input label="Listing Price (INR) *" type="number" min="1" step="1" placeholder="125000" error={errors.listing_price?.message} {...register('listing_price')} />
-            <Input label="Chassis Number *" error={errors.chassis_number?.message} {...register('chassis_number')} />
-            <Input label="Engine Number *" error={errors.engine_number?.message} {...register('engine_number')} />
+            <Input
+              label="Contact Phone *"
+              type="tel"
+              placeholder="e.g. 9876543210"
+              helperText="Auto-filled from your dealership profile; editable for this listing."
+              error={errors.contact_phone?.message}
+              {...register('contact_phone')}
+            />
           </div>
 
           <div className="space-y-1.5">

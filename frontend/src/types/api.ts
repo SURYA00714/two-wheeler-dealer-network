@@ -56,8 +56,9 @@ export interface Bike {
   colour: string
   manufacturing_year: number
   emission_standard?: string
-  chassis_number: string
-  engine_number: string
+  contact_phone?: string | null
+  chassis_number?: string | null
+  engine_number?: string | null
   listing_price: string
   availability_status: AvailabilityStatus
   description?: string | null
@@ -70,6 +71,7 @@ export interface Bike {
     dealership_name: string
     city: string
     state: string
+    phone?: string
   }
   photos: BikePhoto[]
 }

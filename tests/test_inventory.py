@@ -156,3 +156,46 @@ def test_search_and_filter_network_inventory(client, seed_data):
     r_self = client.get("/api/v1/bikes", headers=hdr_a)
     assert r_self.status_code == 200
     assert len(r_self.get_json()["bikes"]) == 0
+
+
+def test_optional_serials_contact_phone_and_strict_validation(client, seed_data):
+    hdr_a = login_headers(client, "DLR-ALPHA1")
+
+    # Create bike WITHOUT chassis_number or engine_number, WITH custom contact_phone
+    ok = client.post(
+        "/api/v1/bikes",
+        json={
+            "model_id": seed_data["model"].id,
+            "variant": "BS6",
+            "colour": "Matte Black",
+            "manufacturing_year": 2023,
+            "emission_standard": "BS6",
+            "contact_phone": "+919876500001",
+            "listing_price": "185000",
+        },
+        headers=hdr_a,
+    )
+    assert ok.status_code == 201
+    bike = ok.get_json()["bike"]
+    assert bike["chassis_number"] is None
+    assert bike["engine_number"] is None
+    assert bike["contact_phone"] == "+919876500001"
+
+    # Reject invalid colour, listing_price <= 0, and invalid phone with 422
+    bad = client.post(
+        "/api/v1/bikes",
+        json={
+            "model_id": seed_data["model"].id,
+            "variant": "BS6",
+            "colour": "12345",
+            "manufacturing_year": 2023,
+            "contact_phone": "abc",
+            "listing_price": "-100",
+        },
+        headers=hdr_a,
+    )
+    assert bad.status_code == 422
+    details = bad.get_json()["error"]["details"]
+    assert "colour" in details
+    assert "contact_phone" in details
+    assert "listing_price" in details

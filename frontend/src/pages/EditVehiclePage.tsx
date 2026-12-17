@@ -17,6 +17,7 @@ export function EditVehiclePage() {
   const [colour, setColour] = useState('')
   const [year, setYear] = useState('')
   const [price, setPrice] = useState('')
+  const [contactPhone, setContactPhone] = useState('')
   const [status, setStatus] = useState('AVAILABLE')
   const [description, setDescription] = useState('')
   const [files, setFiles] = useState<FileList | null>(null)
@@ -32,6 +33,7 @@ export function EditVehiclePage() {
       setColour(data.bike.colour)
       setYear(String(data.bike.manufacturing_year))
       setPrice(data.bike.listing_price)
+      setContactPhone(data.bike.contact_phone || data.bike.dealer?.phone || '')
       setStatus(data.bike.availability_status)
       setDescription(data.bike.description || '')
     }
@@ -49,6 +51,7 @@ export function EditVehiclePage() {
         colour,
         manufacturing_year: Number(year),
         listing_price: price,
+        contact_phone: contactPhone || null,
         availability_status: status,
         description: description || null,
       })
@@ -78,6 +81,7 @@ export function EditVehiclePage() {
           <Input label="Colour" required value={colour} onChange={(e) => setColour(e.target.value)} />
           <Input label="Manufacturing Year" type="number" min="1980" max="2100" required value={year} onChange={(e) => setYear(e.target.value)} />
           <Input label="Listing Price (INR)" type="number" min="1" step="1" required value={price} onChange={(e) => setPrice(e.target.value)} />
+          <Input label="Contact Phone" type="tel" required value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
           <div className="sm:col-span-2 space-y-1.5">
             <label className="block text-xs font-medium">Availability</label>
             <select

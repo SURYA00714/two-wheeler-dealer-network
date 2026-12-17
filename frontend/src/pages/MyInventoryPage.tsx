@@ -216,7 +216,7 @@ export function MyInventoryPage() {
         open={!!archiveTarget}
         onOpenChange={(open) => !open && setArchiveTarget(null)}
         title="Archive Vehicle Listing"
-        description={`Mark ${archiveTarget?.model.manufacturer} ${archiveTarget?.model.model_name} (${archiveTarget?.chassis_number}) as SOLD_OR_REMOVED?`}
+        description={`Mark ${archiveTarget?.model.manufacturer} ${archiveTarget?.model.model_name} (${archiveTarget?.variant}) as SOLD_OR_REMOVED?`}
         confirmLabel="Archive"
         destructive
         loading={archiveMut.isPending}
