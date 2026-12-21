@@ -94,15 +94,21 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
     if not app.config.get("TESTING"):
         with app.app_context():
             try:
-                from sqlalchemy import inspect, select
+                from sqlalchemy import event, inspect, select, text
                 from app.models.dealer import Dealer
+
+                if db.engine.dialect.name == "sqlite":
+                    @event.listens_for(db.engine, "connect")
+                    def _set_sqlite_pragmas(dbapi_conn, _conn_record):
+                        cursor = dbapi_conn.cursor()
+                        cursor.execute("PRAGMA foreign_keys=ON")
+                        cursor.execute("PRAGMA journal_mode=WAL")
+                        cursor.close()
 
                 insp = inspect(db.engine)
                 if not insp.has_table("dealers"):
                     db.create_all()
                 elif db.engine.dialect.name == "postgresql":
-                    from sqlalchemy import text
-
                     db.session.execute(text("ALTER TABLE bike_photos ALTER COLUMN image_url TYPE TEXT"))
                     db.session.execute(text("ALTER TABLE bikes ALTER COLUMN chassis_number DROP NOT NULL"))
                     db.session.execute(text("ALTER TABLE bikes ALTER COLUMN engine_number DROP NOT NULL"))
@@ -115,6 +121,10 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
                         )
                     )
                     db.session.commit()
+                elif db.engine.dialect.name == "sqlite":
+                    db.create_all()
+                    _sync_sqlite_bikes_table(db)
+
                 if db.session.scalar(select(Dealer.id).limit(1)) is None:
                     seed_initial_data()
             except Exception as exc:
@@ -126,6 +136,38 @@ def create_app(config_class=DevelopmentConfig) -> Flask:
         return {"service": "DealerOS API", "health": "/api/v1/health", "docs": "/api/docs"}, 200
 
     return app
+
+
+def _sync_sqlite_bikes_table(database) -> None:
+    """Safely upgrade an existing local SQLite bikes table if columns or nullability changed."""
+    from sqlalchemy import inspect, text
+
+    insp = inspect(database.engine)
+    if not insp.has_table("bikes"):
+        return
+
+    existing_cols = {c["name"]: c for c in insp.get_columns("bikes")}
+    bikes_table = database.metadata.tables["bikes"]
+    needs_rebuild = any(col.name not in existing_cols for col in bikes_table.columns) or any(
+        col_name in existing_cols and not existing_cols[col_name]["nullable"]
+        for col_name in ("chassis_number", "engine_number")
+    )
+    if not needs_rebuild:
+        return
+
+    shared_cols = [col.name for col in bikes_table.columns if col.name in existing_cols]
+    cols_csv = ", ".join(shared_cols)
+
+    with database.engine.begin() as conn:
+        conn.execute(text("PRAGMA foreign_keys=OFF"))
+        conn.execute(text("DROP TABLE IF EXISTS _bikes_legacy"))
+        conn.execute(text("ALTER TABLE bikes RENAME TO _bikes_legacy"))
+        for idx in list(bikes_table.indexes):
+            conn.execute(text(f"DROP INDEX IF EXISTS {idx.name}"))
+        bikes_table.create(bind=conn)
+        conn.execute(text(f"INSERT INTO bikes ({cols_csv}) SELECT {cols_csv} FROM _bikes_legacy"))
+        conn.execute(text("DROP TABLE _bikes_legacy"))
+        conn.execute(text("PRAGMA foreign_keys=ON"))
 
 
 def _register_jwt_callbacks() -> None:
